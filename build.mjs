@@ -95,7 +95,6 @@ const CONTACT = {
   email: "dancerz@qq.com",
   wechat: "zsy80118",
   address: "湖北省襄阳市普陀龙湾2号写字楼10层",
-  icp: "鄂ICP备13000707号-22",
 };
 
 function navHtml(active) {
@@ -154,7 +153,6 @@ function footerHtml() {
 
       <div class="footer-bottom">
         <span>Copyright © 2026 ${SITE.brand} ${SITE.sub} · 保留所有权利</span>
-        <span><a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">${CONTACT.icp}</a></span>
       </div>`;
 }
 
