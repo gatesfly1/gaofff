@@ -227,8 +227,6 @@ npm run deploy
 
 ## 联系我们
 
-![联系我们](docs/contact.png)
-
 | | |
 |---|---|
 | 邮箱 | dancerz@qq.com |
