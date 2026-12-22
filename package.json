@@ -1,0 +1,16 @@
+{
+  "name": "gaofa-video-factory",
+  "version": "1.0.0",
+  "private": true,
+  "description": "稿法 视频工厂 · 静态站点（Cloudflare Pages）",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs && node scripts/serve.mjs",
+    "preview": "node scripts/serve.mjs",
+    "deploy": "npm run build && wrangler pages deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.0"
+  }
+}

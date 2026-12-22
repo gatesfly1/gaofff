@@ -1,0 +1,368 @@
+/**
+ * 稿法 视频工厂 · 静态站点构建脚本
+ *
+ * 输入：src/pages/*.html（页面片段）+ src/layout.html（模板）
+ * 输出：dist/（可直接作为 Cloudflare Pages 构建产物）
+ *
+ * 无第三方依赖，模板语法为 {{TOKEN}} 简单替换。
+ */
+import { readFile, writeFile, mkdir, rm, readdir, cp } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = path.dirname(fileURLToPath(import.meta.url));
+const src = path.join(root, "src");
+const dist = path.join(root, "dist");
+
+const SITE = {
+  name: "稿法视频工厂",
+  brand: "稿法",
+  sub: "视频工厂",
+  tagline: "AI 视频工厂 · 电子传单",
+};
+
+const NAV = [
+  { href: "/service/", text: "服务与交付", key: "service", no: "01" },
+  { href: "/cases/", text: "客户案例", key: "cases", no: "02" },
+  { href: "/faq/", text: "客户常见问题", key: "faq", no: "03" },
+  { href: "/agent/", text: "代理商", key: "agent", no: "04" },
+  { href: "/about/", text: "关于稿法", key: "about", no: "05" },
+];
+
+const CASES = [
+  {
+    slug: "huiguorou",
+    cat: "餐饮",
+    cat2: "回锅肉小馆",
+    title: "湟江回锅肉公园店：5 天 6666 播放，10 多桌新客",
+    lead: "新号 5 天累计播放 6666 次，每天带来 10 多桌新客，第二个月起 90% 的顾客是新面孔。",
+    date: "2026-12-17",
+    stat: "6666",
+    statLabel: "5 天累计播放",
+    frameNo: "A-001",
+    frameTitle: "湟江回锅肉公园店",
+    frameSub: "下班后想吃口热的",
+    tc: "00:00:15:00",
+  },
+  {
+    slug: "barbershop",
+    cat: "美业",
+    cat2: "县城理发店",
+    title: "县城理发店：两条成片，预约排到下周",
+    lead: "两条成片分别跑到 327 和 368 播放，店里开始有人拿着视频来问同款发型。",
+    date: "2026-12-14",
+    stat: "368",
+    statLabel: "单条最高播放",
+    frameNo: "A-002",
+    frameTitle: "排队也值，十分钟剪完",
+    frameSub: "县城理发店",
+    tc: "00:00:15:00",
+  },
+  {
+    slug: "burger",
+    cat: "零售",
+    cat2: "鲜肉汉堡",
+    title: "鲜肉汉堡店：2450 与 1585 播放，外卖单量翻倍",
+    lead: "同一天发布的两条视频，分别跑到 2450 和 1585 播放，外卖平台的进店量跟着上涨。",
+    date: "2026-12-11",
+    stat: "2450",
+    statLabel: "单条播放",
+    frameNo: "A-003",
+    frameTitle: "6 块 8 起，鲜肉汉堡",
+    frameSub: "现做现装，出炉就装袋",
+    tc: "00:00:15:00",
+  },
+  {
+    slug: "huiguorou-2",
+    cat: "餐饮",
+    cat2: "回锅肉小馆",
+    title: "回锅肉公园店第二批：308 / 1389 / 830，持续日更不断档",
+    lead: "第二批 30 条继续排产，单条播放 308 到 1389 不等，账号保持日更。",
+    date: "2026-12-09",
+    stat: "1389",
+    statLabel: "第二批单条最高",
+    frameNo: "A-004",
+    frameTitle: "持续日更，不断档",
+    frameSub: "回锅肉公园店第二批",
+    tc: "00:00:15:00",
+  },
+];
+
+const CONTACT = {
+  phone: "17282282007",
+  landline: "0710-3271010",
+  email: "dancerz@qq.com",
+  wechat: "zsy80118",
+  address: "湖北省襄阳市普陀龙湾2号写字楼10层",
+  icp: "鄂ICP备13000707号-22",
+};
+
+function navHtml(active) {
+  return NAV.map(
+    (n) =>
+      `<a href="${n.href}" class="${n.key === active ? "is-active" : ""}"><i>${n.no}</i>${n.text}</a>`
+  ).join("\n        ");
+}
+
+function footerHtml() {
+  return `
+      <div class="footer-grid">
+        <div>
+          <a class="brand" href="/" aria-label="${SITE.brand}${SITE.sub} 首页">
+            <img src="/assets/logo.svg" alt="${SITE.brand}">
+            <span class="word"><b>${SITE.brand}</b><span>${SITE.sub}</span></span>
+          </a>
+          <p class="desc">你提供项目资料和随手拍的素材，我们把市场调查、卖点策划、文案脚本和成片一次做完，每天都有视频可发。</p>
+          <a class="btn btn-primary btn-sm footer-cta" href="/intake/">提交资料，开始第一批</a>
+        </div>
+
+        <div>
+          <h4>了解稿法</h4>
+          <ul>
+            <li><a href="/service/">服务与交付</a></li>
+            <li><a href="/cases/">客户案例</a></li>
+            <li><a href="/faq/">客户常见问题</a></li>
+            <li><a href="/agent/">代理商</a></li>
+            <li><a href="/about/">关于稿法</a></li>
+            <li><a href="/intake/">在线提交</a></li>
+            <li><a href="/contact/">联系我们</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>快速入口</h4>
+          <ul>
+            <li><a href="/intake/">在线提交需求</a></li>
+            <li><a href="/cases/">客户成片与数据</a></li>
+            <li><a href="/faq/">客户常见问题</a></li>
+            <li><a href="/agent/">代理商合作</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>联系我们</h4>
+          <ul>
+            <li>邮箱：${CONTACT.email}</li>
+            <li>手机：${CONTACT.phone}</li>
+            <li>座机：${CONTACT.landline}</li>
+            <li>微信：${CONTACT.wechat}</li>
+            <li>地址：${CONTACT.address}</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>Copyright © 2026 ${SITE.brand} ${SITE.sub} · 保留所有权利</span>
+        <span><a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">${CONTACT.icp}</a></span>
+      </div>`;
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+
+async function main() {
+  if (existsSync(dist)) await rm(dist, { recursive: true, force: true });
+  await mkdir(dist, { recursive: true });
+
+  const layout = await readFile(path.join(src, "layout.html"), "utf8");
+
+  const pagesDir = path.join(src, "pages");
+  const files = (await readdir(pagesDir)).filter((f) => f.endsWith(".html"));
+
+  for (const file of files) {
+    const raw = await readFile(path.join(pagesDir, file), "utf8");
+    const meta = {
+      title: "",
+      desc: "",
+      nav: "",
+      body: "",
+      ogImage: "/assets/og.svg",
+      extra: "",
+    };
+    const body = raw.replace(
+      /<!--\s*([a-zA-Z]+)\s*:\s*([\s\S]*?)-->/g,
+      (_, key, value) => {
+        if (key === "title") meta.title = value.trim();
+        else if (key === "desc") meta.desc = value.trim();
+        else if (key === "nav") meta.nav = value.trim();
+        else if (key === "extra") meta.extra = value.trim();
+        return "";
+      }
+    );
+    meta.body = body.trim();
+
+    const html = layout
+      .replace(/\{\{TITLE\}\}/g, meta.title)
+      .replace(/\{\{DESC\}\}/g, meta.desc)
+      .replace(/\{\{OG_IMAGE\}\}/g, meta.ogImage)
+      .replace(/\{\{EXTRA\}\}/g, meta.extra)
+      .replace(/\{\{NAV\}\}/g, navHtml(meta.nav))
+      .replace(/\{\{FOOTER\}\}/g, footerHtml().trim())
+      .replace(/\{\{BODY\}\}/g, meta.body);
+
+    // 输出路径：home.html -> index.html；service.html -> service/index.html
+    const base = file.replace(/\.html$/, "");
+    const outRel =
+      base === "home" ? "index.html" : path.join(base, "index.html");
+    const outPath = path.join(dist, outRel);
+    await mkdir(path.dirname(outPath), { recursive: true });
+    await writeFile(outPath, html, "utf8");
+  }
+
+  // 案例详情页
+  const caseDir = path.join(dist, "cases");
+  await mkdir(caseDir, { recursive: true });
+  for (let i = 0; i < CASES.length; i++) {
+    const c = CASES[i];
+    const prev = CASES[i - 1];
+    const next = CASES[i + 1];
+    const detail = await buildCasePage(c, prev, next);
+    await mkdir(path.join(caseDir, c.slug), { recursive: true });
+    await writeFile(path.join(caseDir, c.slug, "index.html"), detail, "utf8");
+  }
+
+  // 静态资源
+  await cp(path.join(src, "assets"), path.join(dist, "assets"), { recursive: true });
+  await cp(path.join(root, "public"), dist, { recursive: true });
+
+  // 注意：Pages Functions 放在仓库根目录的 functions/，
+  // 由 wrangler 在部署时编译，不进 dist/（否则会被当成静态资源上传）。
+
+  // robots / sitemap
+  await writeFile(
+    path.join(dist, "robots.txt"),
+    `User-agent: *\nAllow: /\nSitemap: /sitemap.xml\n`,
+    "utf8"
+  );
+  const urls = [
+    "/",
+    "/service/",
+    "/cases/",
+    "/faq/",
+    "/agent/",
+    "/about/",
+    "/intake/",
+    "/contact/",
+    ...CASES.map((c) => `/cases/${c.slug}/`),
+  ];
+  await writeFile(
+    path.join(dist, "sitemap.xml"),
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
+      .map((u) => `  <url><loc>${u}</loc></url>`)
+      .join("\n")}\n</urlset>\n`,
+    "utf8"
+  );
+
+  console.log("构建完成：dist/");
+}
+
+async function buildCasePage(c, prev, next) {
+  const layout = await readFile(path.join(src, "layout.html"), "utf8");
+  const body = `
+    <div class="perf"></div>
+
+    <section class="page-head">
+      <div class="container">
+        <div class="crumb"><a href="/">首页</a><span>/</span><a href="/cases/">客户案例</a><span>/</span><span>${esc(c.title)}</span></div>
+        <span class="eyebrow">${esc(c.cat)} / ${esc(c.cat2)}</span>
+        <h1>${esc(c.title)}</h1>
+        <p class="lead">${esc(c.lead)}</p>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:24px">
+      <div class="container">
+        <div class="case-detail">
+          <figure class="case-detail-media">
+            <div class="frame-img" style="aspect-ratio:9/13;padding:20px 18px 18px">
+              <span class="frame-no">${esc(c.frameNo)}</span>
+              <div class="frame-cat">${esc(c.cat)} / ${esc(c.cat2)}</div>
+              <div class="shot">
+                <span class="subject"></span>
+                <span class="scan"></span>
+                <span class="grain"></span>
+                <span class="caption"><span>${esc(c.frameSub)}</span></span>
+                <span class="progress"><i></i></span>
+              </div>
+              <div class="frame-title">${esc(c.frameTitle)}</div>
+              <div class="frame-sub">${esc(c.lead.slice(0, 18))}</div>
+              <div>
+                <div class="frame-metrics"><b>${esc(c.stat)}</b><span>${esc(c.statLabel)}</span></div>
+                <span class="frame-tc">${esc(c.tc)}</span>
+              </div>
+            </div>
+          </figure>
+
+          <div class="case-detail-body">
+            <div class="case-detail-meta">
+              <span>交付批次 ${esc(c.date)}</span>
+              <span>行业 ${esc(c.cat)} · ${esc(c.cat2)}</span>
+              <span>时长 ${esc(c.tc)}</span>
+            </div>
+
+            <div class="rich">${CASE_BODY[c.slug]}</div>
+
+            <div class="case-detail-nav">
+              <span>上一个 ${prev ? `<a href="/cases/${prev.slug}/">${esc(prev.title)}</a>` : "没有了！"}</span>
+              <span>下一个 ${next ? `<a href="/cases/${next.slug}/">${esc(next.title)}</a>` : "没有了！"}</span>
+            </div>
+
+            <a class="btn btn-primary" href="/intake/">做一批我自己的视频</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta">
+      <div class="container cta-inner">
+        <div>
+          <span class="stamp">下一批 <b>§ 01</b> / 开工</span>
+          <h2>案例看完了，<br>说说你的生意。</h2>
+          <p>提交资料后，先给你一份专属的视频素材需求清单。</p>
+        </div>
+        <div class="cta-actions">
+          <a class="btn btn-primary" href="/intake/">提交资料</a>
+          <a class="btn btn-ghost" href="/cases/">看更多案例</a>
+        </div>
+      </div>
+    </section>`;
+
+  return layout
+    .replace(/\{\{TITLE\}\}/g, `${esc(c.title)}｜稿法 视频工厂`)
+    .replace(/\{\{DESC\}\}/g, esc(c.lead))
+    .replace(/\{\{OG_IMAGE\}\}/g, "/assets/og.svg")
+    .replace(/\{\{EXTRA\}\}/g, "")
+    .replace(/\{\{NAV\}\}/g, navHtml("cases"))
+    .replace(/\{\{FOOTER\}\}/g, footerHtml().trim())
+    .replace(/\{\{BODY\}\}/g, body.trim());
+}
+
+const CASE_BODY = {
+  huiguorou: `<p>一家开在公园旁的回锅肉小馆，老板之前只靠老客和路过的人流。第一批 30 条视频发出去后，视频号新号 5 天累计播放 6666 次。</p>
+    <h3>做了什么</h3>
+    <ul><li>把「回锅肉」从一道菜，讲成「下班后想吃口热的」这个场景。</li><li>用老板本人的口音做配音，保留烟火气，不做精致广告片。</li><li>同一批 30 条，拆成出锅、切肉、老客、价格、分量等不同切入点。</li></ul>
+    <h3>结果</h3>
+    <p>5 天内带来 10 多桌新客；第二个月起，90% 的到店顾客是新面孔。老板的原话是：「以前只有老顾客，现在天天有生人进门。」</p>`,
+  barbershop: `<p>县城理发店没有专职做内容的人，老板每天剪头就够忙了。两批成片发布后，其中两条分别跑到 327 和 368 播放。</p>
+    <h3>做了什么</h3>
+    <ul><li>不拍模特脸，只拍动作：推剪、扫碎发、烫发卷起的过程。</li><li>每条换一个切入角度：价格透明、排队久、烫发不伤发、附近上班的人。</li><li>成片结尾统一一句固定话术，顾客看完知道怎么找店。</li></ul>
+    <h3>结果</h3>
+    <p>视频发出后，店里开始有人拿着视频问同款发型，当周预约排到了下周。老板说最意外的是——顾客是「看着视频」来的，不是刷到的。</p>`,
+  burger: `<p>一家开在商圈外侧的鲜肉汉堡店，靠外卖平台为主。之前做推广只能投钱，一条一条投，效率不稳。</p>
+    <h3>做了什么</h3>
+    <ul><li>把「6 块 8 起」当成主线，讲便宜、讲实在、讲分量。</li><li>素材只拍三件事：现做、出炉、装袋，全程竖屏几秒一条。</li><li>同一天发布的两条视频走不同角度，一条讲价格，一条讲出餐速度。</li></ul>
+    <h3>结果</h3>
+    <p>两条视频分别跑到 2450 和 1585 播放，外卖平台的进店量跟着上涨。成片发出去后，周边写字楼里的新客明显多了。</p>`,
+  "huiguorou-2": `<p>第一批跑通之后，同一家回锅肉小馆继续排了第二批 30 条。视频号保持日更，单条播放在 308 到 1389 之间。</p>
+    <h3>做了什么</h3>
+    <ul><li>把第一批播放最高的两条拆成系列，沿用同一个开头，方便老粉识别。</li><li>这次加了素菜、汤品、周边居民三个新主题，避开第一批已经讲过的点。</li><li>每 5 条做一次复盘，把有效的表达方式写进下一批的脚本结构。</li></ul>
+    <h3>结果</h3>
+    <p>第二批持续日更不断档，账号内容储备撑住了日常发布节奏。回头看，最有效的还是「下班后想吃口热的」这类场景话术。</p>`,
+};
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

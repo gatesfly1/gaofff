@@ -1,0 +1,12 @@
+name = "gaofa-video-factory"
+compatibility_date = "2026-12-22"
+
+# Cloudflare Pages：构建产物目录
+pages_build_output_dir = "dist"
+
+# 部署命令（需先 npx wrangler login）：
+#   npx wrangler pages deploy
+#
+# 首次部署若提示该项目不存在，选择创建即可。
+# 绑定自定义域名：Cloudflare 控制台 → Workers & Pages → gaofa-video-factory
+# → Settings → Domains → Add Custom Domain
