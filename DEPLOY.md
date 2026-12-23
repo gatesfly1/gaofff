@@ -50,7 +50,7 @@ src/
 
 functions/api/intake.js    # 问卷回传记录（Pages Function，部署时由 wrangler 编译）
 scripts/serve.mjs          # 本地静态预览（零依赖）
-scripts/gen-qr.mjs         # 重新生成微信二维码（微信号变更时才需要）
+scripts/crop-qr.ps1        # 从微信导出的图里裁出二维码本体（换二维码时才需要）
 public/_headers            # Cloudflare 缓存与安全响应头
 build.mjs                  # 构建脚本：src → dist
 wrangler.toml              # Pages 项目配置
@@ -150,10 +150,13 @@ INTAKE_WEBHOOK = https://example.com/your-webhook
 
 ## 已知限制
 
-- 微信二维码 `src/assets/wechat-qr.png` 内容是纯文本「微信号：zsy80118」，
-  **不是微信个人号二维码**。要真正「扫一扫加好友」，需用微信「我的 → 二维码」
-  导出图片替换该文件（同名覆盖即可，尺寸建议 ≥ 400px）。微信号变了则重跑
-  `node scripts/gen-qr.mjs src/assets/wechat-qr.png "微信号：zsy80118"`。
+- 微信二维码 `src/assets/wechat-qr.png` 是从微信「我的 → 二维码」导出的图里裁出来的
+  二维码本体（400×400，1 位黑白 PNG，约 18KB）。换微信号时重新导出，然后跑：
+  ```powershell
+  powershell -NoProfile -ExecutionPolicy Bypass -File scripts/crop-qr.ps1 "C:\path\to\新二维码.jpg"
+  ```
+  脚本会自动定位中部深色像素的包围盒、裁成正方形、阈值化去噪点。
+  昵称「盖茨飞」在 `build.mjs` 的 `CONTACT.wechatName` 里改。
 - 问卷页脚会显示地址与座机，如不想公开可从 `build.mjs` 的 `CONTACT` 里去掉对应字段。
 - 不落库、无限流、无验证码；公网暴露后需自行加防护（Cloudflare WAF / Turnstile）。
 - 案例页的「成片画面」为 CSS 绘制的示意图（暗角 + 扫描线 + 噪点），不是真实视频帧；

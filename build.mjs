@@ -94,6 +94,7 @@ const CONTACT = {
   landline: "0710-3271010",
   email: "dancerz@qq.com",
   wechat: "zsy80118",
+  wechatName: "盖茨飞",
   address: "湖北省襄阳市普陀龙湾2号写字楼10层",
 };
 
@@ -164,6 +165,7 @@ function esc(s) {
 function globalJson() {
   return JSON.stringify({
     wechat: CONTACT.wechat,
+    wechatName: CONTACT.wechatName,
     phone: CONTACT.phone,
     landline: CONTACT.landline,
     email: CONTACT.email,

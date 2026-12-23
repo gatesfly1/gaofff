@@ -226,7 +226,7 @@ src/
 
 functions/api/intake.js    # Pages Function：问卷回传记录（可选）
 scripts/serve.mjs          # 本地静态预览（零依赖）
-scripts/gen-qr.mjs         # 重新生成微信二维码
+scripts/crop-qr.ps1        # 从微信导出的图里裁出二维码本体
 public/_headers            # 缓存与安全响应头
 build.mjs                  # 构建脚本：src → dist
 ```
@@ -276,7 +276,7 @@ npm run deploy
 | 邮箱 | dancerz@qq.com |
 | 手机 | 17282282007 |
 | 座机 | 0710-3271010 |
-| 微信 | zsy80118 |
+| 微信 | zsy80118（昵称：盖茨飞） |
 | 地址 | 湖北省襄阳市普陀龙湾 2 号写字楼 10 层 |
 
 ---

@@ -584,7 +584,9 @@
       "</section>" +
       '<footer class="sheet-foot">' +
         '<div class="sheet-contact">' +
-          '<div class="wx"><span>加微信</span><b>' + esc(CFG.wechat || "zsy80118") + "</b></div>" +
+          '<div class="wx"><span>加微信</span><b>' + esc(CFG.wechat || "zsy80118") + "</b>" +
+            (CFG.wechatName ? "<em>" + esc(CFG.wechatName) + "</em>" : "") +
+          "</div>" +
           '<div class="ln"><span>电话</span>' + esc(CFG.phone || "17282282007") + "　<span>座机</span>" + esc(CFG.landline || "0710-3271010") + "</div>" +
           '<div class="ln"><span>邮箱</span>' + esc(CFG.email || "dancerz@qq.com") + "</div>" +
           '<div class="ln"><span>地址</span>' + esc(CFG.address || "") + "</div>" +

@@ -676,10 +676,11 @@ details.faq .ans strong{color:var(--paper)}
   font-family:var(--font-mono);font-size:9.5px;letter-spacing:.14em;color:#8a8274;margin-bottom:1.2mm;
 }
 .sheet-contact .wx b{font-size:19px;letter-spacing:.04em;color:var(--ink);font-weight:600}
+.sheet-contact .wx em{font-style:normal;font-family:var(--font-body);font-size:10px;color:#8a8274;letter-spacing:0}
 .sheet-contact .ln{font-size:10px;color:#3f3b34;line-height:1.7}
 .sheet-contact .ln span{font-family:var(--font-mono);font-size:8.5px;letter-spacing:.1em;color:#8a8274;margin-right:5px}
 .sheet-qr{flex:0 0 auto;text-align:center}
-.sheet-qr img{width:24mm;height:24mm;border:1px solid #b0a894}
+.sheet-qr img{width:26mm;height:26mm;border:1px solid #b0a894;background:#fff}
 .sheet-qr span{display:block;margin-top:1.2mm;font-family:var(--font-mono);font-size:8px;letter-spacing:.1em;color:#8a8274}
 .sheet-foot-note{
   flex:0 0 58mm;font-size:9.5px;color:#4a463f;line-height:1.7;
