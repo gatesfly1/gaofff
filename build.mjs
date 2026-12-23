@@ -114,7 +114,7 @@ function footerHtml() {
             <span class="word"><b>${SITE.brand}</b><span>${SITE.sub}</span></span>
           </a>
           <p class="desc">你提供项目资料和随手拍的素材，我们把市场调查、卖点策划、文案脚本和成片一次做完，每天都有视频可发。</p>
-          <a class="btn btn-primary btn-sm footer-cta" href="/intake/">提交资料，开始第一批</a>
+          <a class="btn btn-primary btn-sm footer-cta" href="/intake/">免费生成需求问卷</a>
         </div>
 
         <div>
@@ -125,7 +125,7 @@ function footerHtml() {
             <li><a href="/faq/">客户常见问题</a></li>
             <li><a href="/agent/">代理商</a></li>
             <li><a href="/about/">关于稿法</a></li>
-            <li><a href="/intake/">在线提交</a></li>
+            <li><a href="/intake/">免费生成需求问卷</a></li>
             <li><a href="/contact/">联系我们</a></li>
           </ul>
         </div>
@@ -133,7 +133,7 @@ function footerHtml() {
         <div>
           <h4>快速入口</h4>
           <ul>
-            <li><a href="/intake/">在线提交需求</a></li>
+            <li><a href="/intake/">在线生成需求问卷</a></li>
             <li><a href="/cases/">客户成片与数据</a></li>
             <li><a href="/faq/">客户常见问题</a></li>
             <li><a href="/agent/">代理商合作</a></li>
