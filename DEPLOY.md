@@ -56,6 +56,23 @@ build.mjs                  # 构建脚本：src → dist
 wrangler.toml              # Pages 项目配置
 ```
 
+### 资源缓存与版本号
+
+`build.mjs` 会计算 `src/assets/` 全部内容的 SHA-256 短摘要（8 位），作为资源版本号，
+自动替换构建产物里所有 `/assets/xxx` 引用为 `/assets/xxx?v=<哈希>`。
+
+这样做的好处：资源内容一变，URL 就变，Cloudflare 边缘缓存与浏览器缓存自动失效，
+不会出现「HTML 是新的、JS 还是旧的」这种混合状态。
+
+> 踩过的坑：早期版本把版本号写死成 `?v=2`，同时 `_headers` 里给 `/assets/*` 加了
+> `immutable, max-age=31536000`。改完代码 push 后，边缘缓存仍持续返回旧 JS
+> （`Age: 65937`），页面 HTML 是新的但交互逻辑还是旧的，两个域名表现一致。
+> 内容哈希版本号就是为了根治这个问题——不要再把版本号改回固定值。
+
+`_headers` 规则：
+- `/assets/*` → 强缓存 1 年（URL 带哈希，内容不变就是同一份，可安全缓存）
+- HTML → `max-age=0, must-revalidate`（Cloudflare Pages 默认，保证新版本立即生效）
+
 构建产物在 `dist/`。
 
 ## 页面与路由

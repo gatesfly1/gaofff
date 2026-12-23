@@ -8,6 +8,7 @@
  */
 import { readFile, writeFile, mkdir, rm, readdir, cp } from "node:fs/promises";
 import { existsSync } from "node:fs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -103,6 +104,18 @@ function navHtml(active) {
     (n) =>
       `<a href="${n.href}" class="${n.key === active ? "is-active" : ""}"><i>${n.no}</i>${n.text}</a>`
   ).join("\n        ");
+}
+
+// 资源版本号：assets 目录下所有文件内容的哈希短摘要
+async function assetVersion() {
+  const dir = path.join(src, "assets");
+  const files = (await readdir(dir)).sort();
+  const h = createHash("sha256");
+  for (const f of files) {
+    h.update(f);
+    h.update(await readFile(path.join(dir, f)));
+  }
+  return h.digest("hex").slice(0, 8);
 }
 
 function footerHtml() {
@@ -239,6 +252,20 @@ async function main() {
   // 静态资源
   await cp(path.join(src, "assets"), path.join(dist, "assets"), { recursive: true });
   await cp(path.join(root, "public"), dist, { recursive: true });
+
+  // 资源版本号：由 assets 内容哈希生成
+  // 内容一变 URL 就变，Cloudflare 边缘缓存与浏览器缓存自动失效，
+  // 不会出现「HTML 是新的、JS 还是旧的」这种混合状态。
+  const ver = await assetVersion();
+  const assetRef = /\/assets\/([A-Za-z0-9._-]+)(\?[A-Za-z0-9=_-]+)?/g;
+  for (const f of await readdir(dist, { recursive: true })) {
+    if (typeof f !== "string" || !f.endsWith(".html")) continue;
+    const p = path.join(dist, f);
+    const html = await readFile(p, "utf8");
+    if (!html.includes("/assets/")) continue;
+    await writeFile(p, html.replace(assetRef, "/assets/$1?v=" + ver), "utf8");
+  }
+  console.log(`资源版本号：v=${ver}`);
 
   // 注意：Pages Functions 放在仓库根目录的 functions/，
   // 由 wrangler 在部署时编译，不进 dist/（否则会被当成静态资源上传）。
