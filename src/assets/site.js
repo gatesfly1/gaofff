@@ -239,7 +239,7 @@
     els.stepno.textContent = "第 " + (step + 1) + " 步，共 " + TOTAL + " 步";
     els.bar.style.width = ((step + 1) / TOTAL) * 100 + "%";
     els.prev.style.visibility = step === 0 ? "hidden" : "visible";
-    els.next.textContent = step === TOTAL - 1 ? "确认提交" : "下一步";
+    els.next.textContent = step === TOTAL - 1 ? "生成 A4 问卷" : "下一步";
 
     if (step === 0) {
       els.title.textContent = "先认识一下您";
@@ -333,7 +333,7 @@
       });
     } else {
       els.title.textContent = "核对这批视频的需求";
-      els.help.textContent = "填写了可以返回修改，确认后提交给稿法视频工厂。";
+      els.help.textContent = "填写了可以返回修改，确认后生成一份 A4 需求问卷。";
       var summary = document.createElement("dl");
       summary.className = "intake-summary";
       var rows = [
@@ -424,14 +424,22 @@
   }
 
   function submit() {
-    if (!state.consent) return fail("请先勾选同意，再提交。");
+    if (!state.consent) return fail("请先勾选同意，再生成问卷。");
     els.next.disabled = true;
-    els.next.textContent = "正在提交…";
+    els.next.textContent = "正在生成…";
+
+    // 回执编号：前端生成一次，页面与接口共用同一份，避免两边对不上
+    var receipt =
+      "GF-" +
+      new Date().toISOString().slice(0, 10).replace(/-/g, "") +
+      "-" +
+      Math.floor(Math.random() * 900 + 100);
 
     fetch("/api/intake", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        receipt: receipt,
         name: state.name,
         contact: state.contact,
         person: state.person,
@@ -442,34 +450,185 @@
       .then(function (r) {
         if (!r.ok) throw new Error("HTTP " + r.status);
         return r.json().catch(function () {
-          return { ok: true };
+          return {};
         });
       })
-      .then(function () {
-        var receipt =
-          "GF-" +
-          new Date().toISOString().slice(0, 10).replace(/-/g, "") +
-          "-" +
-          Math.floor(Math.random() * 900 + 100);
-        els.body.innerHTML =
-          '<div class="form-ok">' +
-          '<div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>' +
-          "<h3>已经收到，我们尽快联系你</h3>" +
-          "<p>需求已进入稿法视频工厂的待办清单。下一步，我们会按你的资料出一份视频素材需求清单。</p>" +
-          '<div class="receipt">回执编号 ' + receipt + "</div>" +
-          '<p style="margin-top:22px"><a class="btn btn-primary" href="/cases/">先看看客户成片</a></p>' +
-          "</div>";
-        root.scrollIntoView({ behavior: "smooth", block: "start" });
+      .then(function (data) {
+        // 接口返回的编号优先，缺失则沿用前端生成的那一份
+        if (data && data.receipt) receipt = data.receipt;
+        renderSheet(receipt, false);
       })
       .catch(function (e) {
-        els.next.disabled = false;
-        els.next.textContent = "确认提交";
-        fail(
-          "提交没有成功：" + (e.message || "请稍后重试") +
-            "。也可以打电话或微信联系我们。"
-        );
+        // 接口不可用也要能出问卷：本地预览或接口异常时仍然打印/保存
+        renderSheet(receipt, true, e);
       });
   }
+
+  /* ---------- A4 需求问卷 ---------- */
+  var sheetSection = document.getElementById("sheetSection");
+  var sheetEl = document.querySelector("[data-sheet]");
+  var sheetScale = document.querySelector("[data-scale]");
+  var receiptEl = document.querySelector("[data-receipt]");
+  var warnEl = document.querySelector("[data-warn]");
+  var printBtn = document.querySelector("[data-print]");
+
+  var CFG = window.__GF || {};
+
+  var SHEET_BLANKS = [
+    ["门店地址", 1],
+    ["主推产品与价格带", 1],
+    ["现有账号（抖音 / 视频号 / 小红书）", 1],
+    ["这次最想推的 1–3 款", 2],
+    ["拍摄能配合的时间段", 1],
+    ["预算与批次意向", 1],
+  ];
+
+  var SHEET_SHOTS = [
+    "门头招牌（带店名）",
+    "店内环境全景",
+    "产品 / 菜品特写",
+    "制作或操作过程",
+    "人物出镜",
+    "菜单价目表",
+    "包装与出品特写",
+    "现有账号主页截图",
+    "营业执照 / 资质",
+  ];
+
+  function sheetRows() {
+    return [
+      ["门店名称", state.name],
+      ["联系人", state.person],
+      ["联系方式", state.contact],
+      ["业务方向", TRACKS[state.track] ? TRACKS[state.track].name : ""],
+      ["想讲的内容", state.offer],
+      ["希望达到的效果", state.goal === "我自己写" ? state.goalNote : state.goal],
+      ["常讲的细节", state.points],
+      ["目标顾客", (state.audience || []).join("、")],
+      ["顾客问过", state.quote],
+      ["发布平台", (state.platforms || []).join("、") + (state.other ? "、" + state.other : "")],
+      ["推广方式", state.mode],
+      ["素材或自有账号", state.accounts],
+      ["其他补充", state.note],
+    ].filter(function (r) {
+      return r[1];
+    });
+  }
+
+  function renderSheet(receipt, offline, err) {
+    if (!sheetSection || !sheetEl) return;
+    var rows = sheetRows();
+    var today = new Date();
+    var dateStr =
+      today.getFullYear() +
+      " 年 " +
+      (today.getMonth() + 1) +
+      " 月 " +
+      today.getDate() +
+      " 日";
+
+    var kv = rows
+      .map(function (r) {
+        return (
+          "<div><dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd></div>"
+        );
+      })
+      .join("");
+
+    var blanks = SHEET_BLANKS.map(function (b) {
+      var lines = "";
+      for (var i = 0; i < b[1]; i++) {
+        lines += "<i" + (i ? ' class="tall"' : "") + "></i>";
+      }
+      return '<div class="blank"><span>' + esc(b[0]) + "</span><div>" + lines + "</div></div>";
+    }).join("");
+
+    var shots = SHEET_SHOTS.map(function (s) {
+      return '<li><span class="box"></span>' + esc(s) + "</li>";
+    }).join("");
+
+    sheetEl.innerHTML =
+      '<div class="sheet-head">' +
+        '<div class="sheet-brand">' +
+          '<img src="/assets/logo.svg" alt="稿法">' +
+          "<b>稿法</b><span>视频工厂</span>" +
+        "</div>" +
+        '<div class="sheet-meta">' +
+          "问卷编号 <b>" + esc(receipt) + "</b><br>" +
+          "填表日期 " + esc(dateStr) +
+        "</div>" +
+      "</div>" +
+      '<h1 class="sheet-title">视频需求问卷</h1>' +
+      '<p class="sheet-lead">本页由线上填写的资料自动生成，带 ★ 的空栏请手写补充，签字后回传给我们。收到后当天给你首批批次、成片样例与报价。</p>' +
+      '<section class="sheet-sec">' +
+        '<h2 class="sheet-h2"><i>§ 01</i>线上已填资料</h2>' +
+        '<dl class="sheet-kv">' + kv + "</dl>" +
+      "</section>" +
+      '<section class="sheet-sec">' +
+        '<h2 class="sheet-h2"><i>§ 02</i>请手写补充</h2>' +
+        '<div class="sheet-blanks">' + blanks + "</div>" +
+      "</section>" +
+      '<section class="sheet-sec">' +
+        '<h2 class="sheet-h2"><i>§ 03</i>可拍摄素材清单（能拍的打勾）</h2>' +
+        '<ul class="sheet-checks">' + shots + "</ul>" +
+        '<p class="sheet-hint">清单不必全有，缺的部分我们协助补拍。手机横着拍、竖着拍都可以，原始画质不要压缩。</p>' +
+      "</section>" +
+      '<section class="sheet-sec">' +
+        '<h2 class="sheet-h2"><i>§ 04</i>交付确认</h2>' +
+        '<div class="sheet-sign">' +
+          "<div>首批条数<i></i></div>" +
+          "<div>期望交付日期<i></i></div>" +
+          "<div>填表人签字<i></i></div>" +
+          "<div>日期<i></i></div>" +
+        "</div>" +
+      "</section>" +
+      '<footer class="sheet-foot">' +
+        '<div class="sheet-contact">' +
+          '<div class="wx"><span>加微信</span><b>' + esc(CFG.wechat || "zsy80118") + "</b></div>" +
+          '<div class="ln"><span>电话</span>' + esc(CFG.phone || "17282282007") + "　<span>座机</span>" + esc(CFG.landline || "0710-3271010") + "</div>" +
+          '<div class="ln"><span>邮箱</span>' + esc(CFG.email || "dancerz@qq.com") + "</div>" +
+          '<div class="ln"><span>地址</span>' + esc(CFG.address || "") + "</div>" +
+        "</div>" +
+        (CFG.qr
+          ? '<div class="sheet-qr"><img src="/assets/wechat-qr.png" alt="微信二维码"><span>扫一扫加微信</span></div>'
+          : "") +
+        '<div class="sheet-foot-note">' +
+          "<b>回传方式：</b>打印后拍照发微信，或直接保存 PDF 发到微信。编号请写在文件名前面，我们按编号回复。" +
+        "</div>" +
+      "</footer>";
+
+    if (receiptEl) receiptEl.textContent = receipt;
+    if (warnEl) {
+      warnEl.hidden = !offline;
+      if (offline)
+        warnEl.textContent =
+          "网络未连通，问卷已在本机生成。微信发给我们一样有效。" +
+          (err && err.message ? "（" + err.message + "）" : "");
+    }
+
+    sheetSection.hidden = false;
+    fitSheet();
+    sheetSection.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function fitSheet() {
+    if (!sheetEl || !sheetScale) return;
+    var avail = sheetScale.parentElement.clientWidth;
+    var sheetW = sheetEl.offsetWidth;
+    if (!sheetW) return;
+    var scale = Math.min(1, avail / sheetW);
+    sheetEl.style.transform = scale < 1 ? "scale(" + scale + ")" : "";
+    sheetScale.style.width = sheetW * scale + "px";
+    sheetScale.style.height = sheetEl.offsetHeight * scale + "px";
+  }
+
+  if (printBtn) {
+    printBtn.addEventListener("click", function () {
+      window.print();
+    });
+  }
+  window.addEventListener("resize", fitSheet);
+
 
   els.next.addEventListener("click", next);
   els.prev.addEventListener("click", prev);

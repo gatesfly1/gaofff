@@ -24,10 +24,11 @@ export async function onRequestPost({ request, env }) {
   if (!content) return json({ ok: false, error: "缺少需求内容" }, 400);
 
   const receipt =
+    String(payload.receipt || "").trim() ||
     "GF-" +
-    new Date().toISOString().slice(0, 10).replace(/-/g, "") +
-    "-" +
-    Math.floor(Math.random() * 900 + 100);
+      new Date().toISOString().slice(0, 10).replace(/-/g, "") +
+      "-" +
+      Math.floor(Math.random() * 900 + 100);
 
   const record = {
     receipt,

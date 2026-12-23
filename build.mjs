@@ -160,6 +160,18 @@ function esc(s) {
   return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 }
 
+// 页面运行时配置：联系方式等，前端生成问卷时读取
+function globalJson() {
+  return JSON.stringify({
+    wechat: CONTACT.wechat,
+    phone: CONTACT.phone,
+    landline: CONTACT.landline,
+    email: CONTACT.email,
+    address: CONTACT.address,
+    qr: existsSync(path.join(src, "assets", "wechat-qr.png")),
+  });
+}
+
 async function main() {
   if (existsSync(dist)) await rm(dist, { recursive: true, force: true });
   await mkdir(dist, { recursive: true });
@@ -196,6 +208,7 @@ async function main() {
       .replace(/\{\{DESC\}\}/g, meta.desc)
       .replace(/\{\{OG_IMAGE\}\}/g, meta.ogImage)
       .replace(/\{\{EXTRA\}\}/g, meta.extra)
+      .replace(/\{\{GLOBAL\}\}/g, globalJson())
       .replace(/\{\{NAV\}\}/g, navHtml(meta.nav))
       .replace(/\{\{FOOTER\}\}/g, footerHtml().trim())
       .replace(/\{\{BODY\}\}/g, meta.body);
@@ -332,6 +345,7 @@ async function buildCasePage(c, prev, next) {
     .replace(/\{\{DESC\}\}/g, esc(c.lead))
     .replace(/\{\{OG_IMAGE\}\}/g, "/assets/og.svg")
     .replace(/\{\{EXTRA\}\}/g, "")
+    .replace(/\{\{GLOBAL\}\}/g, globalJson())
     .replace(/\{\{NAV\}\}/g, navHtml("cases"))
     .replace(/\{\{FOOTER\}\}/g, footerHtml().trim())
     .replace(/\{\{BODY\}\}/g, body.trim());

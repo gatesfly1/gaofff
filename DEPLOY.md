@@ -1,13 +1,13 @@
 # 部署说明 · 稿法 视频工厂
 
-> 内部文档。站点为纯静态 + 一个 Pages Function（在线提交表单）。
+> 内部文档。站点为纯静态 + 一个 Pages Function（问卷回传记录）。
 
 ## 技术栈
 
 - 零依赖静态站点：原生 HTML / CSS / JS
 - 构建脚本：`build.mjs`（Node 20+，无第三方包）
 - 托管：Cloudflare Pages（免费额度内）
-- 表单接口：Cloudflare Pages Function `functions/api/intake.js`
+- 回传接口：Cloudflare Pages Function `functions/api/intake.js`（可选，见「线索去向」）
 
 ## 设计方向
 
@@ -31,7 +31,7 @@
 
 ```
 src/
-├── layout.html            # 页面模板（{{TITLE}}/{{BODY}}/{{NAV}}/{{FOOTER}} 等占位）
+├── layout.html            # 页面模板（{{TITLE}}/{{BODY}}/{{NAV}}/{{FOOTER}}/{{GLOBAL}} 等占位）
 ├── pages/                 # 页面片段
 │   ├── home.html          # 首页
 │   ├── service.html       # 服务与交付
@@ -39,22 +39,24 @@ src/
 │   ├── faq.html           # 客户常见问题（12 问）
 │   ├── agent.html         # 城市合伙人 · 代理合作
 │   ├── about.html         # 关于稿法
-│   ├── intake.html        # 在线提交（7 步向导）
+│   ├── intake.html        # 在线填写（7 步向导 → A4 问卷）
 │   └── contact.html       # 联系我们
 └── assets/
-    ├── site.css           # 设计系统（炭黑 + 纸色 + 放映暖黄）
-    ├── site.js            # 导航 / 滚动出场 / 案例筛选 / 7 步表单
-    ├── logo.svg           # 品牌标识（胶片齿孔 + 播放三角）
-    └── og.svg             # 分享图（1200×630）
+    ├── site.css           # 设计系统（炭黑 + 纸色 + 放映暖黄）+ A4 打印样式
+    ├── site.js            # 导航 / 滚动出场 / 案例筛选 / 7 步表单 / A4 问卷生成
+    ├── logo.svg           # 品牌标识（keyline-icons film-fill）
+    ├── og.svg             # 分享图（1200×630）
+    └── wechat-qr.png      # 微信二维码（A4 问卷页脚用）
 
-functions/api/intake.js    # 表单接收（Pages Function，部署时由 wrangler 编译）
+functions/api/intake.js    # 问卷回传记录（Pages Function，部署时由 wrangler 编译）
 scripts/serve.mjs          # 本地静态预览（零依赖）
+scripts/gen-qr.mjs         # 重新生成微信二维码（微信号变更时才需要）
 public/_headers            # Cloudflare 缓存与安全响应头
 build.mjs                  # 构建脚本：src → dist
 wrangler.toml              # Pages 项目配置
 ```
 
-构建产物在 `dist/`，共 20 个文件、约 169 KB。
+构建产物在 `dist/`。
 
 ## 页面与路由
 
@@ -70,7 +72,7 @@ wrangler.toml              # Pages 项目配置
 | `/faq/` | 客户常见问题 |
 | `/agent/` | 城市合伙人 · 代理合作 |
 | `/about/` | 关于稿法 |
-| `/intake/` | 在线提交（7 步向导） |
+| `/intake/` | 在线填写（7 步向导 → 生成 A4 需求问卷） |
 | `/contact/` | 联系我们 |
 
 ## 本地开发
@@ -107,7 +109,10 @@ Add Custom Domain。域名需已托管在 Cloudflare（NS 已指向）。
 
 - 首页 `/` 正常渲染，hero 两台手机样机可见
 - `/cases/` 点击「餐饮」分类能过滤
-- `/intake/` 走完 7 步，第 7 步勾选同意后提交，返回回执编号
+- `/intake/` 走完 7 步，第 7 步勾选同意后生成 A4 问卷：
+  - 工具栏编号与问卷内「问卷编号」一致
+  - 高度 ≤ 295mm（单页 A4），打印不跨页
+  - 页脚出现微信二维码与 `zsy80118`
 - `/faq/` 折叠项可展开
 - 移动端（≤1080px）显示汉堡菜单，≤720px 单列布局
 - `/sitemap.xml`、`/robots.txt` 可访问
@@ -124,23 +129,33 @@ Add Custom Domain。域名需已托管在 Cloudflare（NS 已指向）。
 
 改完执行 `node build.mjs` 重新构建即可生效。
 
-## 表单数据去向
+## 线索去向
 
-`functions/api/intake.js` 当前只把提交内容 `console.log` 到 Pages Functions 日志
-（Cloudflare 控制台 → 该项目 → Functions → 实时日志），不落库。
+**主渠道是微信。** 用户填完表单后得到一份 A4 需求问卷，打印或存成 PDF，扫码加
+微信发给我们。这份问卷本身带编号（`GF-YYYYMMDD-NNN`），线上填写的资料会
+自动印在 §01，其余空栏供手写补充，素材清单供打勾。
 
-需要把线索送到微信/邮件/CRM 时，在该函数里追加转发即可，已预留钩子：
+`functions/api/intake.js` 是**可选的辅助记录**：把填表内容 `console.log` 到 Pages
+Functions 日志（控制台 → 该项目 → Functions → 实时日志），不落库、不影响主流程。
+接口不可用时前端会降级——问卷照常生成，只在工具栏提示一句。
+
+需要把线索同时送到邮件/CRM/企微机器人时，在该函数里追加转发即可，已预留钩子：
 
 ```bash
 # 控制台 → Settings → Environment Variables 添加
 INTAKE_WEBHOOK = https://example.com/your-webhook
 ```
 
-设置后，提交内容会以 JSON POST 到该地址。
+设置后，问卷内容会以 JSON POST 到该地址。
 
 ## 已知限制
 
-- 表单不落库、无限流、无验证码；公网暴露后需自行加防护（Cloudflare WAF / Turnstile）。
+- 微信二维码 `src/assets/wechat-qr.png` 内容是纯文本「微信号：zsy80118」，
+  **不是微信个人号二维码**。要真正「扫一扫加好友」，需用微信「我的 → 二维码」
+  导出图片替换该文件（同名覆盖即可，尺寸建议 ≥ 400px）。微信号变了则重跑
+  `node scripts/gen-qr.mjs src/assets/wechat-qr.png "微信号：zsy80118"`。
+- 问卷页脚会显示地址与座机，如不想公开可从 `build.mjs` 的 `CONTACT` 里去掉对应字段。
+- 不落库、无限流、无验证码；公网暴露后需自行加防护（Cloudflare WAF / Turnstile）。
 - 案例页的「成片画面」为 CSS 绘制的示意图（暗角 + 扫描线 + 噪点），不是真实视频帧；
   接入真实素材时替换 `src/pages/cases.html` 与 `build.mjs` 中 `buildCasePage()` 的
   `.shot` 部分。
