@@ -661,8 +661,8 @@ details.faq .ans strong{color:var(--paper)}
 .sheet-kv dt{flex:0 0 50px;font-family:var(--font-mono);font-size:8.5px;letter-spacing:.06em;color:#8a8274}
 .sheet-kv dd{margin:0;font-size:10.5px;color:var(--ink);white-space:pre-wrap;word-break:break-word;flex:1;line-height:1.45}
 .sheet-blanks{display:grid;gap:1.6mm}
-.blank{display:grid;grid-template-columns:50px 1fr;gap:8px;align-items:start}
-.blank span{font-family:var(--font-mono);font-size:8.5px;letter-spacing:.06em;color:#8a8274;padding-top:.6mm}
+.blank{display:grid;grid-template-columns:92px 1fr;gap:8px;align-items:start}
+.blank span{font-family:var(--font-mono);font-size:8.5px;letter-spacing:.06em;color:#8a8274;padding-top:.6mm;line-height:1.5}
 .blank i{display:block;border-bottom:1px solid #b0a894;height:5mm;font-style:normal}
 .blank i.tall{height:9.5mm}
 .sheet-checks{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.6mm 6mm}
@@ -697,8 +697,11 @@ details.faq .ans strong{color:var(--paper)}
   @page{size:A4 portrait;margin:0}
   html,body{background:#fff!important}
   .site-header,.site-footer,.perf,.page-head,.intake-aside,.sheet-bar,.no-print{display:none!important}
-  .section,.sheet-section{padding:0!important}
-  .container{width:auto!important;margin:0!important}
+  /* 问卷已生成时，打印只出问卷纸：表单区、操作条全部隐藏 */
+  body.has-sheet .intake-section{display:none!important}
+  .sheet-section{padding:0!important}
+  .section{padding:0!important}
+  .container{width:auto!important;margin:0!important;padding:0!important}
   .sheet-stage{padding:0!important;display:block!important}
   .sheet-scale{width:auto!important;height:auto!important;position:static!important}
   .sheet{position:static!important;transform:none!important;width:209mm!important;min-height:295mm!important;box-shadow:none!important;margin:0!important}

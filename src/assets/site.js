@@ -144,6 +144,7 @@
     if (opts.max) input.maxLength = opts.max;
     input.addEventListener("input", function () {
       state[key] = input.value;
+      clearErr();
     });
     wrap.appendChild(input);
     els.fields.appendChild(wrap);
@@ -203,6 +204,7 @@
         if (!input.checked && idx > -1) list.splice(idx, 1);
         state[key] = list;
       });
+      input.addEventListener("change", clearErr);
       label.appendChild(input);
       label.appendChild(document.createTextNode(name));
       box.appendChild(label);
@@ -387,18 +389,25 @@
     if (step === TOTAL - 1) return submit();
 
     step = Math.min(step + 1, TOTAL - 1);
+    clearErr();
     render();
     root.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function prev() {
     step = Math.max(step - 1, 0);
+    clearErr();
     render();
   }
 
   function fail(msg) {
     els.err.textContent = msg;
     els.err.hidden = false;
+  }
+
+  function clearErr() {
+    els.err.hidden = true;
+    els.err.textContent = "";
   }
 
   function summaryText() {
@@ -425,6 +434,7 @@
 
   function submit() {
     if (!state.consent) return fail("请先勾选同意，再生成问卷。");
+    clearErr();
     els.next.disabled = true;
     els.next.textContent = "正在生成…";
 
@@ -461,6 +471,11 @@
       .catch(function (e) {
         // 接口不可用也要能出问卷：本地预览或接口异常时仍然打印/保存
         renderSheet(receipt, true, e);
+      })
+      .then(function () {
+        // 按钮复位，避免一直停在「正在生成…」
+        els.next.disabled = false;
+        els.next.textContent = "重新生成问卷";
       });
   }
 
@@ -471,6 +486,8 @@
   var receiptEl = document.querySelector("[data-receipt]");
   var warnEl = document.querySelector("[data-warn]");
   var printBtn = document.querySelector("[data-print]");
+  var backBtn = document.querySelector("[data-back]");
+  var formSection = document.querySelector(".intake-section");
 
   var CFG = window.__GF || {};
 
@@ -609,6 +626,9 @@
     }
 
     sheetSection.hidden = false;
+    document.body.classList.add("has-sheet");
+    // 生成后收起表单区：屏幕上只留问卷纸，打印时也不会带出表单内容
+    if (formSection) formSection.hidden = true;
     fitSheet();
     sheetSection.scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -627,6 +647,15 @@
   if (printBtn) {
     printBtn.addEventListener("click", function () {
       window.print();
+    });
+  }
+  if (backBtn) {
+    backBtn.addEventListener("click", function () {
+      // 回到表单修改：问卷纸留在下方，改完可再次生成
+      if (formSection) formSection.hidden = false;
+      els.next.disabled = false;
+      els.next.textContent = "重新生成问卷";
+      root.scrollIntoView({ behavior: "smooth", block: "start" });
     });
   }
   window.addEventListener("resize", fitSheet);
