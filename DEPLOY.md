@@ -45,7 +45,8 @@ src/
     ├── site.css           # 设计系统（炭黑 + 纸色 + 放映暖黄）+ A4 打印样式
     ├── site.js            # 导航 / 滚动出场 / 案例筛选 / 7 步表单 / A4 问卷生成
     ├── logo.svg           # 品牌标识（keyline-icons film-fill）
-    ├── og.svg             # 分享图（1200×630）
+    ├── og.svg             # 分享图源文件（1200×630）
+    ├── og.png             # 社交分享图 1200×630（og:image 用，SVG 社交平台不认）
     └── wechat-qr.png      # 微信二维码（A4 问卷页脚用）
 
 functions/api/intake.js    # 问卷回传记录（Pages Function，部署时由 wrangler 编译）
@@ -53,8 +54,11 @@ scripts/serve.mjs          # 本地静态预览（零依赖）
 scripts/crop-qr.ps1        # 从微信导出的图里裁出二维码本体（换二维码时才需要）
 public/_headers            # Cloudflare 缓存与安全响应头
 build.mjs                  # 构建脚本：src → dist
+seo.mjs                    # SEO/GEO 数据源：站点信息、联系方式、硬事实、FAQ、结构化数据节点
 wrangler.toml              # Pages 项目配置
 ```
+
+构建产物除 HTML 外还包含 `sitemap.xml`、`robots.txt`、`llms.txt`、`llms-full.txt`。
 
 ### 资源缓存与版本号
 
@@ -91,6 +95,27 @@ wrangler.toml              # Pages 项目配置
 | `/about/` | 关于稿法 |
 | `/intake/` | 在线填写（7 步向导 → 生成 A4 需求问卷） |
 | `/contact/` | 联系我们 |
+| `/sitemap.xml` | 站点地图（绝对 URL + lastmod + priority） |
+| `/robots.txt` | 抓取策略（放开主流搜索引擎与 AI 爬虫） |
+| `/llms.txt` | 给大模型读的站点说明书（速览版） |
+| `/llms-full.txt` | 给大模型读的完整站点说明书 |
+
+## SEO / GEO
+
+站点信息、联系方式、硬事实、FAQ 问答统一写在 `seo.mjs`，由 `build.mjs` 注入：
+
+- head 标签：canonical、robots meta、Open Graph、Twitter Card（分享图为 `/assets/og.png`）
+- JSON-LD：`Organization` + `ProfessionalService` + `WebSite` + `WebPage` + `BreadcrumbList` + `ImageObject`，
+  按页面追加 `Service` / `FAQPage` / `Article` / `ItemList`
+- `sitemap.xml`：绝对 URL，带 `lastmod` / `changefreq` / `priority`
+- `robots.txt`：显式允许 24 个主流 AI 爬虫（GPTBot、ClaudeBot、PerplexityBot 等），`User-agent: *` 仅禁 `/api/`
+- `llms.txt` / `llms-full.txt`：把「做什么、怎么收费、交付什么」写成可直接摘引的纯文本
+
+> 注意：结构化数据里不要编造 `aggregateRating`。Google 会把虚假评价标记视为违规，
+> 宁可只写 `ProfessionalService` 的业务信息。
+
+正文的硬数据（起订量、计费方式、产能、交付数据等）以 `.facts-table` 表格呈现，
+既方便人读，也方便 AI 抽取成结构化答案。
 
 ## 本地开发
 
@@ -133,12 +158,17 @@ Add Custom Domain。域名需已托管在 Cloudflare（NS 已指向）。
 - `/faq/` 折叠项可展开
 - 移动端（≤1080px）显示汉堡菜单，≤720px 单列布局
 - `/sitemap.xml`、`/robots.txt` 可访问
+- `/llms.txt`、`/llms-full.txt` 可访问且 `Content-Type: text/plain`
+- 分享卡：微信/微博/推特抓 `og:image` 时应拿到 `/assets/og.png`（不是 `.svg`）
+- 结构化数据：首页与 `/faq/` 的 JSON-LD 可被 Google 富媒体测试工具识别
 
 ## 内容维护
 
 | 要改什么 | 改哪里 |
 | --- | --- |
-| 品牌名、联系方式、地址、备案号 | `build.mjs` 顶部 `SITE` / `CONTACT` 常量 |
+| 品牌名、联系方式、地址、备案号 | `seo.mjs` 的 `SITE` / `CONTACT` |
+| 硬事实（起订量、计费、产能、交付数据） | `seo.mjs` 的 `FACTS`（正文表格在 `src/pages/*.html`） |
+| FAQ 问答 | `seo.mjs` 的 `FAQ`（正文在 `src/pages/faq.html`，两处需同步） |
 | 案例列表与数据 | `build.mjs` 中 `CASES` 数组 + `CASE_BODY` |
 | 导航项 | `build.mjs` 中 `NAV` 数组 |
 | 页面文案 | `src/pages/*.html` |
@@ -173,8 +203,8 @@ INTAKE_WEBHOOK = https://example.com/your-webhook
   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/crop-qr.ps1 "C:\path\to\新二维码.jpg"
   ```
   脚本会自动定位中部深色像素的包围盒、裁成正方形、阈值化去噪点。
-  昵称「盖茨飞」在 `build.mjs` 的 `CONTACT.wechatName` 里改。
-- 问卷页脚会显示地址与座机，如不想公开可从 `build.mjs` 的 `CONTACT` 里去掉对应字段。
+  昵称「盖茨飞」在 `seo.mjs` 的 `CONTACT.wechatName` 里改。
+- 问卷页脚会显示地址与座机，如不想公开可从 `seo.mjs` 的 `CONTACT` 里去掉对应字段。
 - 不落库、无限流、无验证码；公网暴露后需自行加防护（Cloudflare WAF / Turnstile）。
 - 案例页的「成片画面」为 CSS 绘制的示意图（暗角 + 扫描线 + 噪点），不是真实视频帧；
   接入真实素材时替换 `src/pages/cases.html` 与 `build.mjs` 中 `buildCasePage()` 的

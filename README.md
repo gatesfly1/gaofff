@@ -221,7 +221,8 @@ src/
     ├── site.css           # 设计系统 + A4 打印样式
     ├── site.js            # 导航 / 滚动出场 / 案例筛选 / 7 步表单 / A4 问卷生成
     ├── logo.svg           # 品牌标识（film-fill）
-    ├── og.svg             # 分享图 1200×630
+    ├── og.svg             # 分享图源文件 1200×630
+    ├── og.png             # 社交分享图 1200×630（og:image 用）
     └── wechat-qr.png      # 微信二维码
 
 functions/api/intake.js    # Pages Function：问卷回传记录（可选）
@@ -229,7 +230,11 @@ scripts/serve.mjs          # 本地静态预览（零依赖）
 scripts/crop-qr.ps1        # 从微信导出的图里裁出二维码本体
 public/_headers            # 缓存与安全响应头
 build.mjs                  # 构建脚本：src → dist
+seo.mjs                    # SEO/GEO 数据源：站点信息、联系方式、硬事实、FAQ、结构化数据
 ```
+
+构建产物还包含 `sitemap.xml`、`robots.txt`、`llms.txt`、`llms-full.txt`，
+以及每个页面的 JSON-LD、canonical、Open Graph 与 Twitter Card 标签。
 
 ### 页面路由
 
@@ -244,6 +249,7 @@ build.mjs                  # 构建脚本：src → dist
 | `/about/` | 关于稿法 |
 | `/intake/` | 在线填写（7 步向导 → 生成 A4 需求问卷） |
 | `/contact/` | 联系我们 |
+| `/llms.txt` | 给大模型读的站点说明书 |
 
 ---
 
