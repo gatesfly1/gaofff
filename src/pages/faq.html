@@ -1,5 +1,5 @@
 <!-- title: 客户常见问题｜稿法 视频工厂 -->
-<!-- desc: 稿法视频工厂客户最常问的 12 个问题，按原话回答，不绕弯子。 -->
+<!-- desc: 稿法视频工厂客户最常问的 {{FAQ_COUNT}} 个问题，按原话回答，不绕弯子。 -->
 <!-- nav: faq -->
 
 <div class="perf"></div>
@@ -8,7 +8,7 @@
   <div class="container">
     <div class="crumb"><a href="/">首页</a><span>/</span><span>客户常见问题</span></div>
     <h1>客户常见问题。</h1>
-    <p class="lead">合作前最常被问到的 12 个问题，按原话回答，不绕弯子。看完还有疑问，直接问我们。</p>
+    <p class="lead">合作前最常被问到的 {{FAQ_COUNT}} 个问题，按原话回答，不绕弯子。看完还有疑问，直接问我们。</p>
   </div>
 </section>
 
@@ -16,78 +16,67 @@
   <div class="container">
     <div class="faq-layout">
       <nav class="faq-index">
-        <h5>目录 / 12 条</h5>
-        <a href="#q01"><b>01</b>可以接哪些行业</a>
-        <a href="#q02"><b>02</b>能先试做几条吗</a>
-        <a href="#q03"><b>03</b>能承诺获客效果吗</a>
-        <a href="#q04"><b>04</b>视频流量怎么样</a>
-        <a href="#q05"><b>05</b>你们不只是剪视频</a>
-        <a href="#q06"><b>06</b>准备素材难吗</a>
-        <a href="#q07"><b>07</b>能看以前的案例吗</a>
-        <a href="#q08"><b>08</b>与 AI 工具的区别</a>
-        <a href="#q09"><b>09</b>生产出来能改吗</a>
-        <a href="#q10"><b>10</b>敏感词会规避吗</a>
-        <a href="#q11"><b>11</b>视频号玩法</a>
-        <a href="#q12"><b>12</b>真人口播能做吗</a>
+        <h5>目录 / {{FAQ_COUNT}} 条</h5>
+{{FAQ_INDEX}}
       </nav>
 
       <div class="reveal">
-        <details class="faq" id="q01" open>
+        <details class="faq" id="q01" data-short="可以接哪些行业" open>
           <summary>你们可以接哪些行业？</summary>
           <div class="ans">除了打金行业（打金银手镯）不接，其他行业都接。<br><br>有线下场景的行业优先：餐饮、酒店、门店这类能拍到店面、人流、产品的生意，画面有内容，成片更好看。<br><br>国内外都可以接，系统已支持大部分国家的语言和文化分析。易经、国学等敏感行业可以接，但不承诺视频不会被抖音、视频号限流。非法行业不接。</div>
         </details>
 
-        <details class="faq" id="q02">
+        <details class="faq" id="q02" data-short="能先试做几条吗">
           <summary>能先试生产几条视频看看吗？</summary>
           <div class="ans">不能。<br><br>所有工作量都在前期：市场分析、文案分析、脚本构造。资料和素材不够，强行做出来的也是不合格的废片。视频只能一批一批出，<strong>最低 30 条一批</strong>。<br><br>一条视频的价格差不多是一顿火锅的钱，没必要再花一轮时间测试。</div>
         </details>
 
-        <details class="faq" id="q03">
+        <details class="faq" id="q03" data-short="能承诺获客效果吗">
           <summary>能承诺获客效果吗？</summary>
           <div class="ans">不能。任何人类剪辑师、营销专家也无法保证效果。我们只能说：比普通人更会抓卖点，因为整套系统是按营销逻辑长出来的。<br><br>这是<strong>电子传单</strong>，量大出奇迹。发 100 条肯定比发 3 条有效。核心是坚持，我们提供的是日常发视频获客的高性价比方式。自然流跑得好的视频，还可以单独投流放大。</div>
         </details>
 
-        <details class="faq" id="q04">
+        <details class="faq" id="q04" data-short="视频流量怎么样">
           <summary>你们的视频流量怎么样？</summary>
           <div class="ans">不承诺具体流量。流量有运气成分，尤其抖音。但发得多，机会就多——总有一些视频会打中平台算法的需求点。<br><br>已交付客户的真实数据：视频号新号 5 天累计播放 6666 次，带来 10 多桌新客；第二个月起，90% 的顾客是新面孔。<br><br>对实体商家来说，坚持 100 天日更，效果一定好过三五天发一条、一个月就放弃。每条视频都是一张「算法彩票」。</div>
         </details>
 
-        <details class="faq" id="q05">
+        <details class="faq" id="q05" data-short="你们不只是剪视频">
           <summary>你们其实不只是剪视频？</summary>
           <div class="ans">对。我们做的是<strong>市场调查 + 策划 + 文案 + 脚本 + 剪辑</strong>一体成型。最强的地方是抓商家项目的亮点，把亮点讲成故事，把痛点和痒点表达到位，形成场景共鸣。<br><br>大部分老板以为关键在「剪」和「发」，那只是结果。真正决定结果的是前面的因：怎么讲好自己的生意故事、该拍什么。</div>
         </details>
 
-        <details class="faq" id="q06">
+        <details class="faq" id="q06" data-short="准备素材难吗">
           <summary>客户准备视频素材很难吗？</summary>
           <div class="ans">很简单。我们会给你定制一份《视频素材需求清单》，结合你的资料、同行视频和消费者评价整理出来，相当于先帮你做了一遍营销策划。<br><br>文档字多，但执行简单：素材一般几秒一条，手机竖屏晃几下就是一条，一下午可以拍完全部，拍一次能管很长时间的生产量。很多人让店里大姐、阿姨来拍。<br><br>三个要点：<strong>文件名标清内容</strong>（如「阿姨在扫地.mp4」）；按文件夹分类放<strong>百度网盘</strong>回传；建议用 iPhone 竖屏 1080 拍摄。不用 100% 照文档，完成越全、分类越细，效果越好。</div>
         </details>
 
-        <details class="faq" id="q07">
+        <details class="faq" id="q07" data-short="能看以前的案例吗">
           <summary>能看一些以前的案例吗？</summary>
           <div class="ans">可以。三个来源：<br><br>① 本网站的<strong>客户案例</strong>，拆解得比较详细；② 代理商群里会不定期发优选案例；③ 百度网盘案例库（提取码 1111），客户和视频更多，但含较早版本，建议下载后观看，颜色和声音才准确。</div>
         </details>
 
-        <details class="faq" id="q08">
+        <details class="faq" id="q08" data-short="与 AI 工具的区别">
           <summary>和市面上的 AI 工具、混剪有什么区别？</summary>
           <div class="ans">AI 工具能生成文案、剪辑画面，但需要老板自己学、自己下指令、自己判断好坏。混剪把镜头换着拼，快，但常常没有重点，顾客看完也不知道这家店有什么特色。<br><br>稿法从生意出发：先了解你卖什么、顾客为什么选你、店里有哪些可用素材，再定内容方向、每条讲什么、用什么画面，最后完成制作交付。过程中我们使用 AI 提效，但老板不需要先成为剪辑师。<br><br>一句话：工具需要老板自己学、自己做；稿法先了解你的生意，再帮你把生意讲出来。</div>
         </details>
 
-        <details class="faq" id="q09">
+        <details class="faq" id="q09" data-short="生产出来能改吗">
           <summary>视频生产出来能修改吗？</summary>
           <div class="ans">不能。视频由 AI 策划、生成，并结合全网同行数据分析，单条生成后无法修改。<br><br>有修改意见可以提，我们会在下一批次自动修复——所以前期提供的文字资料越准确越好。不要把精力放在一点点瑕疵上：这是电子传单，发 1000 张出去，比纠结一张传单的边角重要得多。</div>
         </details>
 
-        <details class="faq" id="q10">
+        <details class="faq" id="q10" data-short="敏感词会规避吗">
           <summary>敏感词、违规词会规避吗？</summary>
           <div class="ans">会。按视频号、抖音的规则和相关法律要求，主动规避敏感词、违规词。</div>
         </details>
 
-        <details class="faq" id="q11">
+        <details class="faq" id="q11" data-short="视频号玩法">
           <summary>视频号有什么玩法，能让视频更精准触达顾客？</summary>
           <div class="ans">有。视频号的加热工具比抖音投流更划算，适合本地生意做精准曝光。我们会把可用的玩法同步给客户。<br><br>逻辑是：视频子弹由我们用低成本做好，你省下的钱拿去做精准投流，整体获客成本更低。</div>
         </details>
 
-        <details class="faq" id="q12">
+        <details class="faq" id="q12" data-short="真人口播能做吗">
           <summary>可以做真人口播视频吗？</summary>
           <div class="ans">部分可以。不建议做全程 AI 口播：按秒计费，成本高，也没必要。<br><br>系统支持真人<strong>部分出镜</strong>：会分析你说话的内容与当前文案是否匹配，自动插入到合适位置。要求不高，说几句简单的话即可，比如「我做这一行 20 多年了」「欢迎大家来找我」，10 秒以内一条素材就够。</div>
         </details>

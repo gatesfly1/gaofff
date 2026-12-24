@@ -3,6 +3,7 @@
  *
  * 职责：
  *  - 站点常量（域名、联系方式、事实数据），供 JSON-LD 与 llms.txt 共用
+ *  - 从 /faq/ 页面抽取问答，保证正文、结构化数据、llms.txt 三处一致
  *  - 各页面的 JSON-LD 结构化数据（Organization / LocalBusiness / WebPage /
  *    FAQPage / Service / BreadcrumbList / Article）
  *  - 绝对 URL 的 sitemap、robots.txt（放开 AI 爬虫）、llms.txt
@@ -58,57 +59,57 @@ export const PROCESS = [
   { step: 5, who: "工厂", title: "网盘交付，直接开发", desc: "成片按文件夹整理好发网盘链接，抖音、视频号、快手、小红书同时发，坚持 100 天日更。" },
 ];
 
-/** 客户常见问题（对应 /faq/ 页面，结构化数据与页面内容保持一致） */
-export const FAQ = [
-  {
-    q: "你们可以接哪些行业？",
-    a: "除了打金行业（打金银手镯）不接，其他行业都接。有线下场景的行业优先：餐饮、酒店、门店这类能拍到店面、人流、产品的生意，画面有内容，成片更好看。国内外都可以接，系统已支持大部分国家的语言和文化分析。易经、国学等敏感行业可以接，但不承诺视频不会被抖音、视频号限流。非法行业不接。",
-  },
-  {
-    q: "能先试生产几条视频看看吗？",
-    a: "不能。所有工作量都在前期：市场分析、文案分析、脚本构造。资料和素材不够，强行做出来的也是不合格的废片。视频只能一批一批出，最低 30 条一批。一条视频的价格差不多是一顿火锅的钱，没必要再花一轮时间测试。",
-  },
-  {
-    q: "能承诺获客效果吗？",
-    a: "不能。任何人类剪辑师、营销专家也无法保证效果。我们只能说：比普通人更会抓卖点，因为整套系统是按营销逻辑长出来的。这是电子传单，量大出奇迹。发 100 条肯定比发 3 条有效。核心是坚持，我们提供的是日常发视频获客的高性价比方式。自然流跑得好的视频，还可以单独投流放大。",
-  },
-  {
-    q: "你们的视频流量怎么样？",
-    a: "不承诺具体流量。流量有运气成分，尤其抖音。但发得多，机会就多——总有一些视频会打中平台算法的需求点。已交付客户的真实数据：视频号新号 5 天累计播放 6666 次，带来 10 多桌新客；第二个月起，90% 的顾客是新面孔。对实体商家来说，坚持 100 天日更，效果一定好过三五天发一条、一个月就放弃。每条视频都是一张「算法彩票」。",
-  },
-  {
-    q: "你们其实不只是剪视频？",
-    a: "对。我们做的是市场调查 + 策划 + 文案 + 脚本 + 剪辑一体成型。最强的地方是抓商家项目的亮点，把亮点讲成故事，把痛点和痒点表达到位，形成场景共鸣。大部分老板以为关键在「剪」和「发」，那只是结果。真正决定结果的是前面的因：怎么讲好自己的生意故事、该拍什么。",
-  },
-  {
-    q: "客户准备视频素材很难吗？",
-    a: "很简单。我们会给你定制一份《视频素材需求清单》，结合你的资料、同行视频和消费者评价整理出来，相当于先帮你做了一遍营销策划。文档字多，但执行简单：素材一般几秒一条，手机竖屏晃几下就是一条，一下午可以拍完全部，拍一次能管很长时间的生产量。三个要点：文件名标清内容；按文件夹分类放百度网盘回传；建议用 iPhone 竖屏 1080 拍摄。不用 100% 照文档，完成越全、分类越细，效果越好。",
-  },
-  {
-    q: "能看一些以前的案例吗？",
-    a: "可以。三个来源：本网站的客户案例，拆解得比较详细；代理商群里会不定期发优选案例；百度网盘案例库（提取码 1111），客户和视频更多，但含较早版本，建议下载后观看，颜色和声音才准确。",
-  },
-  {
-    q: "和市面上的 AI 工具、混剪有什么区别？",
-    a: "AI 工具能生成文案、剪辑画面，但需要老板自己学、自己下指令、自己判断好坏。混剪把镜头换着拼，快，但常常没有重点，顾客看完也不知道这家店有什么特色。稿法从生意出发：先了解你卖什么、顾客为什么选你、店里有哪些可用素材，再定内容方向、每条讲什么、用什么画面，最后完成制作交付。过程中我们使用 AI 提效，但老板不需要先成为剪辑师。一句话：工具需要老板自己学、自己做；稿法先了解你的生意，再帮你把生意讲出来。",
-  },
-  {
-    q: "视频生产出来能修改吗？",
-    a: "不能。视频由 AI 策划、生成，并结合全网同行数据分析，单条生成后无法修改。有修改意见可以提，我们会在下一批次自动修复——所以前期提供的文字资料越准确越好。不要把精力放在一点点瑕疵上：这是电子传单，发 1000 张出去，比纠结一张传单的边角重要得多。",
-  },
-  {
-    q: "敏感词、违规词会规避吗？",
-    a: "会。按视频号、抖音的规则和相关法律要求，主动规避敏感词、违规词。",
-  },
-  {
-    q: "视频号有什么玩法，能让视频更精准触达顾客？",
-    a: "有。视频号的加热工具比抖音投流更划算，适合本地生意做精准曝光。我们会把可用的玩法同步给客户。逻辑是：视频成片由我们用低成本做好，你省下的钱拿去做精准投流，整体获客成本更低。",
-  },
-  {
-    q: "可以做真人口播视频吗？",
-    a: "部分可以。不建议做全程 AI 口播：按秒计费，成本高，也没必要。系统支持真人部分出镜：会分析你说话的内容与当前文案是否匹配，自动插入到合适位置。要求不高，说几句简单的话即可，比如「我做这一行 20 多年了」「欢迎大家来找我」，10 秒以内一条素材就够。",
-  },
-];
+/**
+ * 从 /faq/ 页面源码抽取问答。
+ *
+ * 页面是唯一事实源：JSON-LD 的 FAQPage 与 llms.txt 都由这里抽取的结果生成，
+ * 不再在 seo.mjs 里另存一份问答，从根上杜绝正文与结构化数据不同步。
+ *
+ * 约定（faq.html 里必须遵守）：
+ *  - <details class="faq" id="qNN" data-short="目录短标题">
+ *  - <summary>问题</summary>
+ *  - <div class="ans">答案，段落之间用 <br><br> 分隔</div>
+ */
+export function parseFaqHtml(html) {
+  const items = [];
+  const re =
+    /<details class="faq" id="(q\d+)"([^>]*)>\s*<summary>([\s\S]*?)<\/summary>\s*<div class="ans">([\s\S]*?)<\/div>\s*<\/details>/g;
+  let m;
+  while ((m = re.exec(html))) {
+    const shortM = m[2].match(/data-short="([^"]*)"/);
+    const q = plain(decodeEntities(stripTags(m[3])));
+    const paras = m[4]
+      .split(/<br\s*\/?>\s*<br\s*\/?>/i)
+      .map((p) => plain(decodeEntities(stripTags(p))))
+      .filter(Boolean);
+    items.push({
+      id: m[1],
+      short: shortM ? decodeEntities(shortM[1]) : q.replace(/[？?]$/, ""),
+      q,
+      a: paras.join("\n\n"),
+    });
+  }
+  return items;
+}
+
+function stripTags(s) {
+  return String(s).replace(/<[^>]+>/g, "");
+}
+
+function decodeEntities(s) {
+  return String(s)
+    .replace(/&nbsp;/g, " ")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&");
+}
+
+function plain(s) {
+  return String(s).replace(/\s+/g, " ").trim();
+}
+
 
 /** 客户案例事实（与 build.mjs 的 CASES 对应，此处只保留可引用的表述） */
 export const CASE_FACTS = [
@@ -322,12 +323,12 @@ export function serviceNode() {
   };
 }
 
-/** FAQ 页：FAQPage 节点 */
-export function faqNode() {
+/** FAQ 页：FAQPage 节点（数据来自 /faq/ 页面抽取结果） */
+export function faqNode(faq) {
   return {
     "@type": "FAQPage",
     "@id": abs("/faq/") + "#faq",
-    mainEntity: FAQ.map((f) => ({
+    mainEntity: faq.map((f) => ({
       "@type": "Question",
       name: f.q,
       acceptedAnswer: { "@type": "Answer", text: f.a },
@@ -374,8 +375,9 @@ export function caseListNode() {
 /**
  * @param {boolean} full  true = llms-full.txt（完整正文）
  *                      false = llms.txt（索引版，指向上面各节）
+ * @param {Array} faq     /faq/ 页面抽取出的问答，避免在此重复维护一份
  */
-export function llmsTxt(full = false) {
+export function llmsTxt(full = false, faq = []) {
   const L = [];
   L.push("# " + SITE.name);
   L.push("");
@@ -397,7 +399,7 @@ export function llmsTxt(full = false) {
     L.push("- 怎么收费：按条计费，" + FACTS[2].v + "，" + FACTS[0].v + "。具体单价按行业与复杂度确定。");
     L.push("- 成片规格：" + FACTS[1].v + "，" + FACTS[3].v + "一条，" + FACTS[4].v + "生产。");
     L.push("- 交付方式：" + FACTS[6].v + "，按行业与主题分文件夹。");
-    L.push("- 常见问题：共 12 条，见 " + SITE.origin + "/faq/ 或 llms-full.txt。");
+    L.push("- 常见问题：共 " + faq.length + " 条，见 " + SITE.origin + "/faq/ 或 llms-full.txt。");
     L.push("");
     L.push("## 核心事实");
     L.push("");
@@ -410,7 +412,7 @@ export function llmsTxt(full = false) {
     L.push("- [首页](/)：服务定位、交付流程、案例概览");
     L.push("- [服务与交付](/service/)：交付物、生产流程、合作方式与计价");
     L.push("- [客户案例](/cases/)：已交付客户的成片与后台数据");
-    L.push("- [客户常见问题](/faq/)：12 个问题的完整回答");
+    L.push("- [客户常见问题](/faq/)：" + faq.length + " 个问题的完整回答");
     L.push("- [城市合伙人](/agent/)：代理商政策、分成与获客玩法");
     L.push("- [关于稿法](/about/)：公司定位、生产线与团队");
     L.push("- [在线填写](/intake/)：7 步生成 A4 视频需求问卷");
@@ -446,7 +448,7 @@ export function llmsTxt(full = false) {
   L.push("");
   L.push("## 常见问题");
   L.push("");
-  for (const f of FAQ) {
+  for (const f of faq) {
     L.push("### " + f.q);
     L.push("");
     L.push(f.a);
@@ -457,7 +459,7 @@ export function llmsTxt(full = false) {
   L.push("- [首页](/)：服务定位、交付流程、案例概览");
   L.push("- [服务与交付](/service/)：交付物、生产流程、合作方式与计价");
   L.push("- [客户案例](/cases/)：已交付客户的成片与后台数据");
-  L.push("- [客户常见问题](/faq/)：12 个问题的完整回答");
+  L.push("- [客户常见问题](/faq/)：" + faq.length + " 个问题的完整回答");
   L.push("- [城市合伙人](/agent/)：代理商政策、分成与获客玩法");
   L.push("- [关于稿法](/about/)：公司定位、生产线与团队");
   L.push("- [在线填写](/intake/)：7 步生成 A4 视频需求问卷");

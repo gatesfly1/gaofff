@@ -36,7 +36,7 @@ src/
 │   ├── home.html          # 首页
 │   ├── service.html       # 服务与交付
 │   ├── cases.html         # 客户案例（列表 + 分类筛选）
-│   ├── faq.html           # 客户常见问题（12 问）
+│   ├── faq.html           # 客户常见问题（唯一事实源，结构化数据与 llms.txt 从这里抽取）
 │   ├── agent.html         # 城市合伙人 · 代理合作
 │   ├── about.html         # 关于稿法
 │   ├── intake.html        # 在线填写（7 步向导 → A4 问卷）
@@ -54,7 +54,7 @@ scripts/serve.mjs          # 本地静态预览（零依赖）
 scripts/crop-qr.ps1        # 从微信导出的图里裁出二维码本体（换二维码时才需要）
 public/_headers            # Cloudflare 缓存与安全响应头
 build.mjs                  # 构建脚本：src → dist
-seo.mjs                    # SEO/GEO 数据源：站点信息、联系方式、硬事实、FAQ、结构化数据节点
+seo.mjs                    # SEO/GEO 数据层：站点信息、联系方式、硬事实、FAQ 页面解析
 wrangler.toml              # Pages 项目配置
 ```
 
@@ -102,7 +102,7 @@ wrangler.toml              # Pages 项目配置
 
 ## SEO / GEO
 
-站点信息、联系方式、硬事实、FAQ 问答统一写在 `seo.mjs`，由 `build.mjs` 注入：
+站点信息、联系方式、硬事实统一写在 `seo.mjs`，由 `build.mjs` 注入：
 
 - head 标签：canonical、robots meta、Open Graph、Twitter Card（分享图为 `/assets/og.png`）
 - JSON-LD：`Organization` + `ProfessionalService` + `WebSite` + `WebPage` + `BreadcrumbList` + `ImageObject`，
@@ -116,6 +116,31 @@ wrangler.toml              # Pages 项目配置
 
 正文的硬数据（起订量、计费方式、产能、交付数据等）以 `.facts-table` 表格呈现，
 既方便人读，也方便 AI 抽取成结构化答案。
+
+### FAQ 只有一份
+
+`src/pages/faq.html` 是 FAQ 的**唯一事实源**。构建时 `seo.mjs` 的 `parseFaqHtml()`
+从该页面抽取问答，再分别喂给 JSON-LD 的 `FAQPage` 和 `llms-full.txt`——
+三处内容逐字一致，不存在「正文改了、结构化数据没改」的漂移。
+
+页内结构约定（改页面时保持这套写法）：
+
+```html
+<details class="faq" id="q01" data-short="可以接哪些行业" open>
+  <summary>问题写这里</summary>
+  <div class="ans">答案写这里，段落之间用 <br><br> 分隔。</div>
+</details>
+```
+
+- `id="qNN"`：锚点，左侧目录自动按顺序编号并生成链接
+- `data-short="..."`：左侧目录显示的短标题（不写则自动取问题去掉问号）
+- 答案里的 `<strong>` 会在抽取时被去掉，结构化数据与 llms.txt 里是纯文本
+
+左侧目录条目数、页面标题里的「N 个问题」、`llms.txt` 里的「共 N 条」都由抽取结果自动填，
+页面上用 `{{FAQ_COUNT}}` 和 `{{FAQ_INDEX}}` 占位，不要再手写数字。
+
+> 早期版本在 `seo.mjs` 里另存了一份问答，与 `faq.html` 并行维护，两边很容易对不上，
+> 已经改成页面单源。
 
 ## 本地开发
 
@@ -168,7 +193,7 @@ Add Custom Domain。域名需已托管在 Cloudflare（NS 已指向）。
 | --- | --- |
 | 品牌名、联系方式、地址、备案号 | `seo.mjs` 的 `SITE` / `CONTACT` |
 | 硬事实（起订量、计费、产能、交付数据） | `seo.mjs` 的 `FACTS`（正文表格在 `src/pages/*.html`） |
-| FAQ 问答 | `seo.mjs` 的 `FAQ`（正文在 `src/pages/faq.html`，两处需同步） |
+| FAQ 问答 | `src/pages/faq.html`（唯一来源，结构化数据与 llms.txt 自动同步） |
 | 案例列表与数据 | `build.mjs` 中 `CASES` 数组 + `CASE_BODY` |
 | 导航项 | `build.mjs` 中 `NAV` 数组 |
 | 页面文案 | `src/pages/*.html` |

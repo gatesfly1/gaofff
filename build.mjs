@@ -22,6 +22,7 @@ import {
   llmsTxt,
   robotsTxt,
   sitemapXml,
+  parseFaqHtml,
 } from "./seo.mjs";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -197,48 +198,62 @@ function globalJson() {
 /**
  * 各页面的 SEO 配置：路由路径、面包屑、og:type、额外的结构化数据节点。
  * key 是页面文件名去掉 .html。
+ *
+ * FAQ 页的结构化数据来自 /faq/ 页面本身（faq 参数），所以这里是函数。
  */
-const PAGE_SEO = {
-  home: { path: "/", breadcrumb: [], ogType: "website" },
-  service: {
-    path: "/service/",
-    breadcrumb: [{ name: "服务与交付", path: "/service/" }],
-    ogType: "article",
-    extra: [serviceNode()],
-  },
-  cases: {
-    path: "/cases/",
-    breadcrumb: [{ name: "客户案例", path: "/cases/" }],
-    ogType: "website",
-    extra: [caseListNode()],
-  },
-  faq: {
-    path: "/faq/",
-    breadcrumb: [{ name: "客户常见问题", path: "/faq/" }],
-    ogType: "website",
-    extra: [faqNode()],
-  },
-  agent: {
-    path: "/agent/",
-    breadcrumb: [{ name: "城市合伙人", path: "/agent/" }],
-    ogType: "article",
-  },
-  about: {
-    path: "/about/",
-    breadcrumb: [{ name: "关于稿法", path: "/about/" }],
-    ogType: "about",
-  },
-  intake: {
-    path: "/intake/",
-    breadcrumb: [{ name: "在线填写", path: "/intake/" }],
-    ogType: "website",
-  },
-  contact: {
-    path: "/contact/",
-    breadcrumb: [{ name: "联系我们", path: "/contact/" }],
-    ogType: "website",
-  },
-};
+function pageSeo(faq) {
+  return {
+    home: { path: "/", breadcrumb: [], ogType: "website" },
+    service: {
+      path: "/service/",
+      breadcrumb: [{ name: "服务与交付", path: "/service/" }],
+      ogType: "article",
+      extra: [serviceNode()],
+    },
+    cases: {
+      path: "/cases/",
+      breadcrumb: [{ name: "客户案例", path: "/cases/" }],
+      ogType: "website",
+      extra: [caseListNode()],
+    },
+    faq: {
+      path: "/faq/",
+      breadcrumb: [{ name: "客户常见问题", path: "/faq/" }],
+      ogType: "website",
+      extra: [faqNode(faq)],
+    },
+    agent: {
+      path: "/agent/",
+      breadcrumb: [{ name: "城市合伙人", path: "/agent/" }],
+      ogType: "article",
+    },
+    about: {
+      path: "/about/",
+      breadcrumb: [{ name: "关于稿法", path: "/about/" }],
+      ogType: "about",
+    },
+    intake: {
+      path: "/intake/",
+      breadcrumb: [{ name: "在线填写", path: "/intake/" }],
+      ogType: "website",
+    },
+    contact: {
+      path: "/contact/",
+      breadcrumb: [{ name: "联系我们", path: "/contact/" }],
+      ogType: "website",
+    },
+  };
+}
+
+/** FAQ 页左侧目录：按页面里的问答顺序生成，编号与锚点都来自 data */
+function faqIndexHtml(items) {
+  return items
+    .map(
+      (f, i) =>
+        `        <a href="#${f.id}"><b>${String(i + 1).padStart(2, "0")}</b>${f.short}</a>`
+    )
+    .join("\n");
+}
 
 async function main() {
   if (existsSync(dist)) await rm(dist, { recursive: true, force: true });
@@ -248,6 +263,16 @@ async function main() {
 
   const pagesDir = path.join(src, "pages");
   const files = (await readdir(pagesDir)).filter((f) => f.endsWith(".html"));
+
+  // FAQ 以 /faq/ 页面为唯一事实源：结构化数据、llms.txt、左侧目录都由它生成，
+  // 正文改了不用再同步别处。
+  const faqRaw = await readFile(path.join(pagesDir, "faq.html"), "utf8");
+  const faq = parseFaqHtml(faqRaw);
+  if (!faq.length) {
+    throw new Error("faq.html 里没有解析到任何问答，请检查 <details class=\"faq\"> 结构");
+  }
+  const PAGE_SEO = pageSeo(faq);
+  const faqIndex = faqIndexHtml(faq);
 
   for (const file of files) {
     const raw = await readFile(path.join(pagesDir, file), "utf8");
@@ -270,6 +295,12 @@ async function main() {
       }
     );
     meta.body = body.trim();
+
+    // FAQ 相关占位符：数量与目录都由页面内容推导
+    meta.desc = meta.desc.replace(/\{\{FAQ_COUNT\}\}/g, String(faq.length));
+    meta.body = meta.body
+      .replace(/\{\{FAQ_COUNT\}\}/g, String(faq.length))
+      .replace(/\{\{FAQ_INDEX\}\}/g, faqIndex);
 
     const base = file.replace(/\.html$/, "");
     const seo = PAGE_SEO[base] || {
@@ -378,8 +409,8 @@ async function main() {
   );
 
   // llms.txt：给大模型读的站点说明书（索引版 + 完整版）
-  await writeFile(path.join(dist, "llms.txt"), llmsTxt(false), "utf8");
-  await writeFile(path.join(dist, "llms-full.txt"), llmsTxt(true), "utf8");
+  await writeFile(path.join(dist, "llms.txt"), llmsTxt(false, faq), "utf8");
+  await writeFile(path.join(dist, "llms-full.txt"), llmsTxt(true, faq), "utf8");
 
   console.log("构建完成：dist/");
 }

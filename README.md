@@ -212,7 +212,7 @@ src/
 │   ├── home.html          # 首页
 │   ├── service.html       # 服务与交付
 │   ├── cases.html         # 客户案例（列表 + 分类筛选）
-│   ├── faq.html           # 客户常见问题（12 问）
+│   ├── faq.html           # 客户常见问题（唯一事实源，结构化数据与 llms.txt 从这里抽取）
 │   ├── agent.html         # 城市合伙人 · 代理合作
 │   ├── about.html         # 关于稿法
 │   ├── intake.html        # 在线填写（7 步向导 → A4 问卷）
@@ -230,7 +230,7 @@ scripts/serve.mjs          # 本地静态预览（零依赖）
 scripts/crop-qr.ps1        # 从微信导出的图里裁出二维码本体
 public/_headers            # 缓存与安全响应头
 build.mjs                  # 构建脚本：src → dist
-seo.mjs                    # SEO/GEO 数据源：站点信息、联系方式、硬事实、FAQ、结构化数据
+seo.mjs                    # SEO/GEO 数据层：站点信息、联系方式、硬事实、FAQ 页面解析
 ```
 
 构建产物还包含 `sitemap.xml`、`robots.txt`、`llms.txt`、`llms-full.txt`，
