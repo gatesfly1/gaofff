@@ -11,6 +11,18 @@ import { existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  SITE as SEO_SITE,
+  CONTACT as SEO_CONTACT,
+  pageGraph,
+  serviceNode,
+  faqNode,
+  articleNode,
+  caseListNode,
+  llmsTxt,
+  robotsTxt,
+  sitemapXml,
+} from "./seo.mjs";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const src = path.join(root, "src");
@@ -90,14 +102,8 @@ const CASES = [
   },
 ];
 
-const CONTACT = {
-  phone: "17282282007",
-  landline: "0710-3271010",
-  email: "dancerz@qq.com",
-  wechat: "zsy80118",
-  wechatName: "盖茨飞",
-  address: "湖北省襄阳市普陀龙湾2号写字楼10层",
-};
+// 联系方式统一由 seo.mjs 提供，避免两处维护不一致
+const CONTACT = SEO_CONTACT;
 
 function navHtml(active) {
   return NAV.map(
@@ -150,6 +156,7 @@ function footerHtml() {
             <li><a href="/cases/">客户成片与数据</a></li>
             <li><a href="/faq/">客户常见问题</a></li>
             <li><a href="/agent/">代理商合作</a></li>
+            <li><a href="/llms.txt" rel="nofollow">llms.txt（AI 站点说明书）</a></li>
           </ul>
         </div>
 
@@ -187,6 +194,52 @@ function globalJson() {
   });
 }
 
+/**
+ * 各页面的 SEO 配置：路由路径、面包屑、og:type、额外的结构化数据节点。
+ * key 是页面文件名去掉 .html。
+ */
+const PAGE_SEO = {
+  home: { path: "/", breadcrumb: [], ogType: "website" },
+  service: {
+    path: "/service/",
+    breadcrumb: [{ name: "服务与交付", path: "/service/" }],
+    ogType: "article",
+    extra: [serviceNode()],
+  },
+  cases: {
+    path: "/cases/",
+    breadcrumb: [{ name: "客户案例", path: "/cases/" }],
+    ogType: "website",
+    extra: [caseListNode()],
+  },
+  faq: {
+    path: "/faq/",
+    breadcrumb: [{ name: "客户常见问题", path: "/faq/" }],
+    ogType: "website",
+    extra: [faqNode()],
+  },
+  agent: {
+    path: "/agent/",
+    breadcrumb: [{ name: "城市合伙人", path: "/agent/" }],
+    ogType: "article",
+  },
+  about: {
+    path: "/about/",
+    breadcrumb: [{ name: "关于稿法", path: "/about/" }],
+    ogType: "about",
+  },
+  intake: {
+    path: "/intake/",
+    breadcrumb: [{ name: "在线填写", path: "/intake/" }],
+    ogType: "website",
+  },
+  contact: {
+    path: "/contact/",
+    breadcrumb: [{ name: "联系我们", path: "/contact/" }],
+    ogType: "website",
+  },
+};
+
 async function main() {
   if (existsSync(dist)) await rm(dist, { recursive: true, force: true });
   await mkdir(dist, { recursive: true });
@@ -203,7 +256,7 @@ async function main() {
       desc: "",
       nav: "",
       body: "",
-      ogImage: "/assets/og.svg",
+      ogImage: "/assets/og.png",
       extra: "",
     };
     const body = raw.replace(
@@ -218,18 +271,45 @@ async function main() {
     );
     meta.body = body.trim();
 
+    const base = file.replace(/\.html$/, "");
+    const seo = PAGE_SEO[base] || {
+      path: "/" + base + "/",
+      breadcrumb: [{ name: meta.title.split("｜")[0], path: "/" + base + "/" }],
+      ogType: "website",
+    };
+    const canonical = SEO_SITE.origin + seo.path;
+    const ogImage = SEO_SITE.origin + meta.ogImage;
+    const ogTitle = meta.title;
+
+    const jsonld = pageGraph({
+      path: seo.path,
+      title: meta.title,
+      desc: meta.desc,
+      breadcrumb: seo.breadcrumb,
+      extra: seo.extra,
+    });
+
     const html = layout
       .replace(/\{\{TITLE\}\}/g, meta.title)
       .replace(/\{\{DESC\}\}/g, meta.desc)
-      .replace(/\{\{OG_IMAGE\}\}/g, meta.ogImage)
+      .replace(/\{\{CANONICAL\}\}/g, canonical)
+      .replace(/\{\{OG_TYPE\}\}/g, seo.ogType)
+      .replace(/\{\{OG_TITLE\}\}/g, ogTitle)
+      .replace(/\{\{OG_DESC\}\}/g, meta.desc)
+      .replace(/\{\{OG_IMAGE\}\}/g, ogImage)
       .replace(/\{\{EXTRA\}\}/g, meta.extra)
+      .replace(
+        /\{\{JSONLD\}\}/g,
+        '<script type="application/ld+json">' +
+          JSON.stringify({ "@context": "https://schema.org", "@graph": jsonld }) +
+          "</script>"
+      )
       .replace(/\{\{GLOBAL\}\}/g, globalJson())
       .replace(/\{\{NAV\}\}/g, navHtml(meta.nav))
       .replace(/\{\{FOOTER\}\}/g, footerHtml().trim())
       .replace(/\{\{BODY\}\}/g, meta.body);
 
     // 输出路径：home.html -> index.html；service.html -> service/index.html
-    const base = file.replace(/\.html$/, "");
     const outRel =
       base === "home" ? "index.html" : path.join(base, "index.html");
     const outPath = path.join(dist, outRel);
@@ -270,30 +350,36 @@ async function main() {
   // 注意：Pages Functions 放在仓库根目录的 functions/，
   // 由 wrangler 在部署时编译，不进 dist/（否则会被当成静态资源上传）。
 
-  // robots / sitemap
-  await writeFile(
-    path.join(dist, "robots.txt"),
-    `User-agent: *\nAllow: /\nSitemap: /sitemap.xml\n`,
-    "utf8"
-  );
+  // robots / sitemap / llms.txt
+  await writeFile(path.join(dist, "robots.txt"), robotsTxt(), "utf8");
+
+  // 全部页面的 lastmod 用最近一次内容变更日期
+  const today = new Date().toISOString().slice(0, 10);
   const urls = [
-    "/",
-    "/service/",
-    "/cases/",
-    "/faq/",
-    "/agent/",
-    "/about/",
-    "/intake/",
-    "/contact/",
-    ...CASES.map((c) => `/cases/${c.slug}/`),
+    { path: "/", priority: 1.0, changefreq: "weekly" },
+    { path: "/service/", priority: 0.9, changefreq: "monthly" },
+    { path: "/cases/", priority: 0.9, changefreq: "weekly" },
+    { path: "/faq/", priority: 0.8, changefreq: "monthly" },
+    { path: "/agent/", priority: 0.7, changefreq: "monthly" },
+    { path: "/about/", priority: 0.6, changefreq: "monthly" },
+    { path: "/intake/", priority: 0.9, changefreq: "monthly" },
+    { path: "/contact/", priority: 0.8, changefreq: "monthly" },
+    ...CASES.map((c) => ({
+      path: "/cases/" + c.slug + "/",
+      priority: 0.7,
+      changefreq: "yearly",
+      lastmod: c.date,
+    })),
   ];
   await writeFile(
     path.join(dist, "sitemap.xml"),
-    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
-      .map((u) => `  <url><loc>${u}</loc></url>`)
-      .join("\n")}\n</urlset>\n`,
+    sitemapXml(urls.map((u) => ({ ...u, lastmod: u.lastmod || today }))),
     "utf8"
   );
+
+  // llms.txt：给大模型读的站点说明书（索引版 + 完整版）
+  await writeFile(path.join(dist, "llms.txt"), llmsTxt(false), "utf8");
+  await writeFile(path.join(dist, "llms-full.txt"), llmsTxt(true), "utf8");
 
   console.log("构建完成：dist/");
 }
@@ -369,11 +455,34 @@ async function buildCasePage(c, prev, next) {
       </div>
     </section>`;
 
+  const canonical = SEO_SITE.origin + "/cases/" + c.slug + "/";
+  const title = `${c.title}｜稿法 视频工厂`;
+  const jsonld = pageGraph({
+    path: "/cases/" + c.slug + "/",
+    title,
+    desc: c.lead,
+    breadcrumb: [
+      { name: "客户案例", path: "/cases/" },
+      { name: c.title, path: "/cases/" + c.slug + "/" },
+    ],
+    extra: [articleNode(c)],
+  });
+
   return layout
-    .replace(/\{\{TITLE\}\}/g, `${esc(c.title)}｜稿法 视频工厂`)
+    .replace(/\{\{TITLE\}\}/g, title)
     .replace(/\{\{DESC\}\}/g, esc(c.lead))
-    .replace(/\{\{OG_IMAGE\}\}/g, "/assets/og.svg")
+    .replace(/\{\{CANONICAL\}\}/g, canonical)
+    .replace(/\{\{OG_TYPE\}\}/g, "article")
+    .replace(/\{\{OG_TITLE\}\}/g, title)
+    .replace(/\{\{OG_DESC\}\}/g, esc(c.lead))
+    .replace(/\{\{OG_IMAGE\}\}/g, SEO_SITE.origin + "/assets/og.png")
     .replace(/\{\{EXTRA\}\}/g, "")
+    .replace(
+      /\{\{JSONLD\}\}/g,
+      '<script type="application/ld+json">' +
+        JSON.stringify({ "@context": "https://schema.org", "@graph": jsonld }) +
+        "</script>"
+    )
     .replace(/\{\{GLOBAL\}\}/g, globalJson())
     .replace(/\{\{NAV\}\}/g, navHtml("cases"))
     .replace(/\{\{FOOTER\}\}/g, footerHtml().trim())

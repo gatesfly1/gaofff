@@ -423,6 +423,34 @@ html.menu-open .nav-toggle span::after{transform:rotate(-45deg);top:0}
 }
 .readout span{display:block;font-size:13.5px;color:var(--paper);margin-top:10px}
 .readout em{display:block;font-style:normal;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.1em;color:var(--haze);margin-top:8px}
+
+/* 关键事实表：结构化数据，模型可逐行摘引 */
+.facts-table{
+  width:100%;border-collapse:collapse;border:1px solid var(--rule);background:var(--graphite);
+  font-size:14px;
+}
+.facts-table thead th{
+  font-family:var(--font-mono);font-size:10.5px;font-weight:500;letter-spacing:.16em;color:var(--tungsten);
+  text-align:left;padding:16px 24px;border-bottom:1px solid var(--rule);background:rgba(255,176,32,.05);
+}
+.facts-table tbody th{
+  font-weight:600;color:var(--paper);text-align:left;padding:18px 24px;white-space:nowrap;
+  border-bottom:1px solid var(--rule-soft);font-size:13.5px;
+}
+.facts-table tbody td{
+  padding:18px 24px;border-bottom:1px solid var(--rule-soft);color:var(--ash);line-height:1.75;
+}
+.facts-table tbody td:nth-child(2){
+  font-family:var(--font-mono);color:var(--tungsten);font-size:14px;letter-spacing:.02em;white-space:nowrap;
+}
+.facts-table tbody tr:last-child th,.facts-table tbody tr:last-child td{border-bottom:0}
+.facts-table tbody tr:hover th,.facts-table tbody tr:hover td{background:rgba(255,255,255,.02)}
+@media (max-width:720px){
+  .facts-table thead{display:none}
+  .facts-table tbody th,.facts-table tbody td{display:block;padding:12px 16px;border-bottom:0}
+  .facts-table tbody tr{display:block;border-bottom:1px solid var(--rule-soft);padding:14px 0}
+  .facts-table tbody td:nth-child(2){white-space:normal}
+}
 .disclaimer{
   margin-top:28px;font-family:var(--font-mono);font-size:12px;line-height:1.9;color:var(--haze);
   border-left:2px solid var(--flare);padding-left:14px;
