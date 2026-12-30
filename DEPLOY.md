@@ -23,7 +23,7 @@
 | 生产排期单 | 首页右侧 `.schedule`，逐帧列出当日在产片子 |
 | 作业单编号 | 每个区块 `§ 01 / § 02 …` |
 | 蓝图网格 + 噪点 | `body::before/::after` 铺底 |
-| 案例成片示意 | `.shot`：暗角 + 扫描线 + 噪点 + 字幕条 + 进度条 |
+| 案例成片实拍 | `.frame-shot` 放真实竖屏成片截图（9:16，完整不裁剪），暗底居中 + 投影 |
 
 字体从 Google Fonts 加载，同时配置了完整本地 fallback 链，字体请求失败时版面不塌。
 
@@ -47,6 +47,7 @@ src/
     ├── logo.svg           # 品牌标识（keyline-icons film-fill）
     ├── og.svg             # 分享图源文件（1200×630）
     ├── og.png             # 社交分享图 1200×630（og:image 用，SVG 社交平台不认）
+    ├── case-*.jpg         # 客户成片实拍截图（9:16，案例页与首页展示）
     └── wechat-qr.png      # 微信二维码（A4 问卷页脚用）
 
 functions/api/intake.js    # 问卷回传记录（Pages Function，部署时由 wrangler 编译）
@@ -231,7 +232,7 @@ INTAKE_WEBHOOK = https://example.com/your-webhook
   昵称「盖茨飞」在 `seo.mjs` 的 `CONTACT.wechatName` 里改。
 - 问卷页脚会显示地址与座机，如不想公开可从 `seo.mjs` 的 `CONTACT` 里去掉对应字段。
 - 不落库、无限流、无验证码；公网暴露后需自行加防护（Cloudflare WAF / Turnstile）。
-- 案例页的「成片画面」为 CSS 绘制的示意图（暗角 + 扫描线 + 噪点），不是真实视频帧；
-  接入真实素材时替换 `src/pages/cases.html` 与 `build.mjs` 中 `buildCasePage()` 的
-  `.shot` 部分。
+- 案例页的「成片画面」为真实竖屏成片截图，放在 `src/assets/case-*.jpg`（9:16，建议 1080×1920、JPEG 质量 72 左右）。
+  换图只需替换同名文件；`build.mjs` 的 `CASES` 里 `shot` / `shotAlt` 字段控制引用路径与图片说明，
+  构建时若引用的图片不存在会直接报错中止。
 - 无后台管理系统，文案与案例需改代码后重新构建。

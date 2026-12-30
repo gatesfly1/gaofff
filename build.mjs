@@ -58,6 +58,8 @@ const CASES = [
     frameTitle: "湟江回锅肉公园店",
     frameSub: "下班后想吃口热的",
     tc: "00:00:15:00",
+    shot: "/assets/case-huiguorou.jpg",
+    shotAlt: "湟江回锅肉公园店成片：新号 5 天累计播放 6666 次",
   },
   {
     slug: "barbershop",
@@ -72,6 +74,8 @@ const CASES = [
     frameTitle: "排队也值，十分钟剪完",
     frameSub: "县城理发店",
     tc: "00:00:15:00",
+    shot: "/assets/case-barbershop.jpg",
+    shotAlt: "县城理发店成片：单条最高播放 368 次",
   },
   {
     slug: "burger",
@@ -86,6 +90,8 @@ const CASES = [
     frameTitle: "6 块 8 起，鲜肉汉堡",
     frameSub: "现做现装，出炉就装袋",
     tc: "00:00:15:00",
+    shot: "/assets/case-burger.jpg",
+    shotAlt: "鲜肉汉堡店成片：单条播放 2450 次",
   },
   {
     slug: "huiguorou-2",
@@ -100,6 +106,8 @@ const CASES = [
     frameTitle: "持续日更，不断档",
     frameSub: "回锅肉公园店第二批",
     tc: "00:00:15:00",
+    shot: "/assets/case-huiguorou-2.jpg",
+    shotAlt: "回锅肉公园店第二批成片：单条最高播放 1389 次",
   },
 ];
 
@@ -180,6 +188,17 @@ function footerHtml() {
 
 function esc(s) {
   return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+
+// 引用了但文件不在 src/assets/ 里的图片，构建期就报错，
+// 免得线上出现 404 的空格子。
+function assertAssetsExist(html, from) {
+  const refs = [...html.matchAll(/\/assets\/([A-Za-z0-9._-]+)/g)].map((m) => m[1]);
+  for (const name of new Set(refs)) {
+    if (!existsSync(path.join(src, "assets", name))) {
+      throw new Error(`${from} 引用了不存在的静态资源：/assets/${name}`);
+    }
+  }
 }
 
 // 页面运行时配置：联系方式等，前端生成问卷时读取
@@ -346,6 +365,7 @@ async function main() {
     const outPath = path.join(dist, outRel);
     await mkdir(path.dirname(outPath), { recursive: true });
     await writeFile(outPath, html, "utf8");
+    assertAssetsExist(html, file);
   }
 
   // 案例详情页
@@ -358,6 +378,7 @@ async function main() {
     const detail = await buildCasePage(c, prev, next);
     await mkdir(path.join(caseDir, c.slug), { recursive: true });
     await writeFile(path.join(caseDir, c.slug, "index.html"), detail, "utf8");
+    assertAssetsExist(detail, `cases/${c.slug}.html`);
   }
 
   // 静态资源
@@ -433,22 +454,20 @@ async function buildCasePage(c, prev, next) {
       <div class="container">
         <div class="case-detail">
           <figure class="case-detail-media">
-            <div class="frame-img" style="aspect-ratio:9/13;padding:20px 18px 18px">
-              <span class="frame-no">${esc(c.frameNo)}</span>
-              <div class="frame-cat">${esc(c.cat)} / ${esc(c.cat2)}</div>
-              <div class="shot">
-                <span class="subject"></span>
-                <span class="scan"></span>
-                <span class="grain"></span>
-                <span class="caption"><span>${esc(c.frameSub)}</span></span>
-                <span class="progress"><i></i></span>
+            <div class="frame-img">
+              <div class="frame-shot">
+                <img src="${esc(c.shot)}" alt="${esc(c.shotAlt)}" width="1080" height="1920" loading="lazy" decoding="async">
+              </div>
+            </div>
+            <div class="frame-text">
+              <div class="frame-labels">
+                <span class="frame-no">${esc(c.frameNo)}</span>
+                <span class="frame-cat">${esc(c.cat)} / ${esc(c.cat2)}</span>
               </div>
               <div class="frame-title">${esc(c.frameTitle)}</div>
               <div class="frame-sub">${esc(c.lead.slice(0, 18))}</div>
-              <div>
-                <div class="frame-metrics"><b>${esc(c.stat)}</b><span>${esc(c.statLabel)}</span></div>
-                <span class="frame-tc">${esc(c.tc)}</span>
-              </div>
+              <div class="frame-metrics"><b>${esc(c.stat)}</b><span>${esc(c.statLabel)}</span></div>
+              <span class="frame-tc">${esc(c.tc)}</span>
             </div>
           </figure>
 

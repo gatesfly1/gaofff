@@ -310,83 +310,43 @@ html.menu-open .nav-toggle span::after{transform:rotate(-45deg);top:0}
 .flow-step p{color:var(--ash);font-size:14.5px;line-height:1.85;max-width:620px}
 
 /* ---------- 案例：接触印样 ---------- */
-.contact-sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--rule);border-radius:2px;overflow:hidden}
+/* 成片为真实竖屏截图（9:16），完整呈现不裁剪，居中摆在暗色底上 */
+.contact-sheet{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0;border:1px solid var(--rule);border-radius:2px;overflow:hidden}
 .frame{
   border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);
   position:relative;background:var(--graphite);transition:.24s ease;
+  display:flex;flex-direction:column;
 }
-.frame:nth-child(3n){border-right:0}
+.frame:last-child{border-right:0}
 .frame:hover{background:var(--slate)}
 .frame-img{
-  aspect-ratio:9/13;position:relative;overflow:hidden;
-  background:linear-gradient(168deg,#1E2226,#0B0C0E 72%);
-  display:flex;flex-direction:column;padding:16px 16px 14px;
+  position:relative;overflow:hidden;background:#08090A;
+  display:flex;justify-content:center;
 }
-.frame:hover .frame-img{background:linear-gradient(168deg,#262B30,#0B0C0E 72%)}
+.frame-shot{
+  aspect-ratio:9/16;max-height:520px;width:100%;
+  display:flex;align-items:center;justify-content:center;padding:10px;
+}
+.frame-shot img{
+  max-width:100%;max-height:100%;width:auto;height:auto;display:block;
+  border-radius:3px;box-shadow:0 12px 28px rgba(0,0,0,.55);
+}
+.frame-labels{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .frame-no{
-  position:absolute;top:11px;right:14px;
-  font-family:var(--font-mono);font-size:10.5px;letter-spacing:.1em;color:rgba(242,239,232,.3);
-  z-index:2;
+  font-family:var(--font-mono);font-size:10.5px;letter-spacing:.1em;color:rgba(242,239,232,.45);
+  border:1px solid var(--rule);border-radius:2px;padding:2px 7px;flex:none;
 }
-.frame-cat{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.14em;color:var(--tungsten);margin-bottom:12px}
+.frame-cat{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.14em;color:var(--tungsten)}
 
-/* 模拟实拍画面：暗角 + 扫描线 + 下三分之一主体 */
-.shot{
-  flex:1;position:relative;border-radius:2px;overflow:hidden;
-  background:
-    linear-gradient(180deg,rgba(255,176,32,.07),transparent 46%),
-    linear-gradient(180deg,#221E19,#100E0C 78%);
-}
-.shot--ink{background:linear-gradient(180deg,rgba(255,176,32,.05),transparent 46%),linear-gradient(180deg,#1B2225,#0C0F10 78%)}
-.shot--ember{background:linear-gradient(180deg,rgba(228,72,60,.10),transparent 46%),linear-gradient(180deg,#28180F,#0F0906 78%)}
-.shot::after{
-  content:"";position:absolute;inset:0;
-  background:radial-gradient(120% 90% at 50% 45%,transparent 38%,rgba(0,0,0,.62) 100%);
-}
-.shot .subject{
-  position:absolute;left:0;right:0;bottom:26%;height:34%;
-  background:
-    linear-gradient(180deg,rgba(242,239,232,.10),rgba(242,239,232,.02));
-  border-top:1px solid rgba(255,176,32,.22);
-}
-.shot .subject::before{
-  content:"";position:absolute;left:50%;top:-52%;transform:translateX(-50%);
-  width:34%;aspect-ratio:1;border-radius:50%;
-  background:linear-gradient(180deg,rgba(242,239,232,.16),rgba(242,239,232,.04));
-}
-.shot--ink .subject::before{background:linear-gradient(180deg,rgba(242,239,232,.12),rgba(242,239,232,.03))}
-.shot--ember .subject::before{background:linear-gradient(180deg,rgba(228,72,60,.24),rgba(228,72,60,.05))}
-.shot .scan{
-  position:absolute;inset:0;opacity:.5;
-  background:repeating-linear-gradient(180deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px);
-}
-.shot .grain{
-  position:absolute;inset:0;opacity:.35;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");
-}
-.shot .scan{position:absolute;inset:0;opacity:.42;background:repeating-linear-gradient(180deg,rgba(0,0,0,.3) 0 1px,transparent 1px 3px);z-index:1}
-.shot .caption{
-  position:absolute;left:10px;right:10px;bottom:12px;text-align:center;z-index:2;
-}
-.shot .caption span{
-  display:inline-block;background:rgba(12,13,15,.7);color:#F2EFE8;
-  font-size:11.5px;line-height:1.5;padding:3px 9px;
-  text-shadow:0 1px 3px rgba(0,0,0,.9);
-}
-.shot .progress{
-  position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(242,239,232,.12);z-index:2;
-}
-.shot .progress i{display:block;height:100%;width:38%;background:var(--tungsten)}
-
+.frame-text{padding:16px 18px 0}
 .frame-title{
   font-family:var(--font-display);font-size:21px;font-weight:900;line-height:1.24;color:var(--paper);
-  margin-top:14px;
 }
 .frame-sub{font-size:12px;color:var(--ash);margin-top:6px;line-height:1.5}
 .frame-metrics{display:flex;align-items:baseline;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--rule)}
 .frame-metrics b{font-family:var(--font-mono);font-size:26px;font-weight:600;color:var(--tungsten);letter-spacing:-.03em}
 .frame-metrics span{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.1em;color:var(--haze)}
-.frame-body{padding:22px 20px 26px}
+.frame-body{padding:20px 18px 26px}
 .frame-body .cat{font-family:var(--font-mono);font-size:11px;letter-spacing:.12em;color:var(--tungsten)}
 .frame-body h3{font-size:17px;margin:10px 0 12px;line-height:1.5}
 .frame-body p{color:var(--ash);font-size:13.5px;line-height:1.8}
@@ -397,7 +357,7 @@ html.menu-open .nav-toggle span::after{transform:rotate(-45deg);top:0}
 }
 .frame:hover .frame-more{color:var(--tungsten);border-color:var(--tungsten)}
 .frame-tc{
-  position:absolute;bottom:14px;right:16px;
+  display:block;text-align:right;margin-top:10px;
   font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;color:rgba(242,239,232,.3);
 }
 

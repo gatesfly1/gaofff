@@ -223,6 +223,7 @@ src/
     ├── logo.svg           # 品牌标识（film-fill）
     ├── og.svg             # 分享图源文件 1200×630
     ├── og.png             # 社交分享图 1200×630（og:image 用）
+    ├── case-*.jpg         # 客户成片实拍截图（9:16，案例页与首页展示）
     └── wechat-qr.png      # 微信二维码
 
 functions/api/intake.js    # Pages Function：问卷回传记录（可选）
